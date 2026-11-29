@@ -1,3 +1,6 @@
+// Va en el paquete principal y no en uno aparte: un paquete aparte desaparece del servidor
+// con cada publicación y la app que quedó abierta ya no puede descargar el PDF.
+import { jsPDF } from 'jspdf';
 import QRCode from 'qrcode';
 import { CLASES, NOMBRE } from './tipos';
 import { num } from './descuento';
@@ -5,7 +8,6 @@ import type { DatosBoleta } from './componentes';
 
 // Genera la boleta en PDF: datos, resultado por clase, QR de verificación y la foto con los defectos marcados.
 export async function exportarPdf(d: DatosBoleta, enlace: string | null, lienzo: HTMLCanvasElement | null) {
-  const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const numero = d.numero != null ? String(d.numero).padStart(6, '0') : 'sin-guardar';
   let y = 20;
