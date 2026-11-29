@@ -119,8 +119,8 @@ components:
 > **De dónde sale.** La estructura —registros, letras, piezas y movimiento— viene de
 > Venduo. El 29-nov-2026 se cambió la paleta por la **«Cosecha»** (verde botella y teja)
 > y se quitaron los trazos rosas a mano: GranoScan le habla a una empresa (acopio,
-> industria aceitera, cooperativa), no a un público joven. La mascota es el grano de soya
-> con sombrero de paja (en el código, `Frambu`, hasta que tenga nombre). Si una regla de acá choca con lo que
+> industria aceitera, cooperativa), no a un público joven. La mascota es **Soyi**, el
+> grano de soya con sombrero de paja (en el código todavía se llama `Frambu`). Si una regla de acá choca con lo que
 > se ve en `src/components/portada/`, gana lo construido y se corrige este documento.
 
 ## Overview
@@ -407,9 +407,9 @@ Numeral tabular que cuenta hasta su valor al entrar, en 900 ms con salida cúbic
 Renderiza el valor final de entrada: sin JavaScript o con menos movimiento, ya está ahí.
 Toda cifra de ejemplo lleva su descargo al pie.
 
-## Frambu
+## Soyi
 
-El grano de soya con sombrero de paja es la cara de la marca (en el código, `Frambu`, hasta que tenga nombre). Las
+Soyi, el grano de soya con sombrero de paja, es la cara de la marca (en el código todavía se llama `Frambu`). Las
 reglas que no se negocian están en `.agents/rules/marca.md`:
 
 - **Quieto primero, vivo después.** `Frambu` es el SVG; `FrambuVivo` carga el motor
@@ -418,9 +418,12 @@ reglas que no se negocian están en `.agents/rules/marca.md`:
 - **Uno por viewport.** El logo de la barra lo esconde mientras el Frambu grande de la
   entrada está a la vista (`LogoVivo` con `conFrambu`).
 - **Sus gestos tienen un porqué**: cae y guiña al llegar, se pone feliz al pasar por el
-  botón principal, late con un corazón en el cierre. En la app, `pensando` en bucle
-  mientras corre el análisis; `feliz` al emitir la boleta; `triste` si la foto no sirvió.
-- Ojos de papel y alargados. Nunca boca.
+  botón principal, late con un corazón en el cierre de la landing. En la app su cara es
+  un estado —`pensando` mientras carga, `dormido` sin recepciones, `atento` si algo pide
+  que lo mires, `feliz` si el día está en orden, `triste` si no pudimos cargar—, y
+  **nunca el corazón**. Dónde aparece y dónde no: «Soyi en la app» en
+  `.agents/rules/marca.md`.
+- Ojos de tinta y alargados. Nunca boca: el motor solo anima los ojos.
 
 ## Motion
 
@@ -437,9 +440,12 @@ GSAP con ScrollTrigger y Lenis para el scroll suave, solo en las escenas
   (`pestana-avanza`).
 - **El fundido de pantallas** (`capaDelFundido`): la nueva aparece encima de la anterior,
   que queda entera debajo. Nunca dos a medio camino.
-- **En las pantallas de trabajo**, nada se arma con el scroll. Responde lo que se toca:
-  el sello que se estampa, el número que salta (`.numero-entra`), los aros que aparecen
-  sobre la foto al terminar el análisis.
+- **En las pantallas de trabajo**, nada se arma con el scroll. Responde a lo que pasa:
+  el sello que se estampa, la cifra que cuenta (`Cifra` en `componentes.tsx`), las barras
+  que crecen desde el eje, las recepciones que entran una tras otra (`.entra`), la fila
+  que llegó en vivo resaltada en trigo (`tr.recien`), el punto que late en «En vivo», y
+  Soyi pasando la lupa por la foto mientras aparecen los aros del resultado. Mientras se
+  analiza, la foto con una luz que la recorre; sin porcentajes de avance inventados.
 
 **La regla del estado final.** Toda animación parte de un estado ya legible. Con
 `prefers-reduced-motion: reduce` o sin JavaScript, todo queda en su posición final.
@@ -449,9 +455,8 @@ GSAP con ScrollTrigger y Lenis para el scroll suave, solo en las escenas
 **El cuaderno de recepción pasado en limpio.** Está en `src/components/portada/` y su
 estrategia en `.impeccable/surfaces/landing.md`. Orden:
 
-1. **Entrada**: para quién es («Para acopios, industrias aceiteras y cooperativas»), el
-   titular con Frambu adentro de la frase, la bajada, "Pedir una demo" y "Ver cómo
-   funciona".
+1. **Entrada**: el titular con Soyi adentro de la frase (cae, le cae el sombrero y
+   guiña), la bajada, "Pedir una demo" y "Ver cómo funciona".
 2. **Cómo funciona**, la escena oscura: el celular pasa por la foto, el conteo y la
    boleta (`Demostracion`), o el video si ya está renderizado (`VIDEO` en `datos.ts`).
 3. **Por qué**: "El mismo criterio en todos los turnos", con la foto de la muestra y la
@@ -459,7 +464,7 @@ estrategia en `.impeccable/surfaces/landing.md`. Orden:
 4. **Qué incluye**: el celular rodeado de las seis tareas de antes, con íconos sobrios
    (hoja y verde; el elegido, verde pleno); seis pestañas.
 5. **Preguntas**, con el titular fijo al costado en la PC.
-6. **Cierre** en tinta verde, con Frambu latiendo un corazón, y el pie con el descargo.
+6. **Cierre** en tinta verde, con Soyi latiendo un corazón, y el pie con el descargo.
 
 **La regla de la escena que dice la verdad.** Lo que se ve en un celular de muestra es
 lo que el prototipo hace o va a hacer según `PRD.md`, con los nombres de verdad. Nada que
@@ -484,8 +489,9 @@ escena tiene su versión en columna, legible a 360 px.
   principal ("Nueva recepción", "Emitir boleta"), a 48 px, con el pulgar.
 - **Mientras carga**, el titular de verdad y, debajo, la forma de lo que viene con huesos
   en píldora (`.pieza-hueso`).
-- **Mientras analiza**, Frambu `pensando` y la foto con los aros apareciendo de a uno.
-  Sin porcentajes de avance inventados.
+- **Mientras analiza**, la foto de la muestra con una luz que la recorre. **Al llegar el
+  resultado**, Soyi con la lupa la recorre mientras aparecen los aros. Sin porcentajes de
+  avance inventados.
 - **Un vacío** dice qué va a aparecer, con una frase corta y una sola acción
   (`.pieza-vacio`).
 - **Sin conexión** se dice, en una franja en tinta: "Sin señal. Las recepciones se

@@ -19,7 +19,7 @@ import { CON_MOVIMIENTO, gsap, ScrollTrigger } from "@/components/portada/gsap"
  * el cierre. Papel, tinta y un bolígrafo frambuesa. El sistema está en
  * `DESIGN.md`, "La landing"; su estrategia, en `.impeccable/surfaces/landing.md`.
  */
-export function Portada() {
+export function Portada({ alAbrirMenu }: { alAbrirMenu?: () => void } = {}) {
   useEffect(() => {
     if (!window.matchMedia(CON_MOVIMIENTO).matches) return
     const lenis = new Lenis({ lerp: 0.1, anchors: { offset: -72 } })
@@ -36,7 +36,7 @@ export function Portada() {
 
   return (
     <div className={estilos.portada}>
-      <Cabecera />
+      <Cabecera alAbrirMenu={alAbrirMenu} />
       <main>
         <Entrada />
         {VIDEO ? <Video fuentes={VIDEO} /> : <Demostracion />}

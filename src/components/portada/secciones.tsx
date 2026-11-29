@@ -174,7 +174,7 @@ export function Cierre() {
         <p className="mt-4 max-w-[90ch] text-[12.5px] text-[var(--tinta)]/65">
           Las pantallas son de un prototipo. La muestra, sus porcentajes, el
           descuento, las placas y el productor son de ejemplo. GranoScan no
-          reemplaza el calado ni la medición de humedad. Frambu se mueve con{" "}
+          reemplaza el calado ni la medición de humedad. Soyi se mueve con{" "}
           <a
             href="/licencias/boopface.txt"
             className="underline underline-offset-2 hover:text-[var(--tinta)]"

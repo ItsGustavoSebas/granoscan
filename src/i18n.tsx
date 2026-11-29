@@ -6,6 +6,8 @@
 // sin equivalente claro (boleta, placa, descuento, PDF) quedan como préstamo.
 // Lo que falte en un idioma se muestra en español.
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { Languages } from 'lucide-react';
+import { Selector } from './selector';
 
 export type Idioma = 'es' | 'qu' | 'ay' | 'gn' | 'pt' | 'de' | 'en';
 
@@ -30,6 +32,8 @@ const es: Textos = {
   'nav.panel': 'Panel',
   'nav.salir': 'Salir',
   'nav.conCuenta': 'Entrar con cuenta',
+  'nav.descuentos': 'Tabla de descuentos',
+  'nav.menu': 'Menú',
   'entrar': 'Entrar',
   'entrar.entrando': 'Entrando…',
   'entrar.correo': 'Correo',
@@ -590,16 +594,31 @@ export function ProveedorIdioma({ children }: { children: ReactNode }) {
 
 export const useIdioma = () => useContext(Contexto);
 
+// El idioma, en la barra: cerrado es la sigla con el ícono; abierto, cada idioma con su
+// sigla y su nombre en ese idioma. Los borradores lo dicen.
 export function SelectorIdioma() {
   const { idioma, cambiar, t } = useIdioma();
   return (
-    <select id="idioma" className="idioma" value={idioma} onChange={(e) => cambiar(e.target.value as Idioma)} aria-label={t('idioma')}>
-      {IDIOMAS.map((i) => (
-        <option key={i.clave} value={i.clave}>
-          {i.nombre}
-        </option>
-      ))}
-    </select>
+    <Selector
+      id="idioma"
+      className="idioma"
+      etiqueta={t('idioma')}
+      valor={idioma}
+      alCambiar={cambiar}
+      alinear="derecha"
+      opciones={IDIOMAS.map((i) => ({
+        valor: i.clave,
+        etiqueta: i.nombre,
+        detalle: i.revisado ? undefined : 'Borrador sin revisar',
+        adorno: <span className="sigla">{i.clave.toUpperCase()}</span>,
+      }))}
+      boton={(o) => (
+        <>
+          <Languages size={18} strokeWidth={2} aria-hidden="true" />
+          <span className="sigla-boton">{o.valor.toUpperCase()}</span>
+        </>
+      )}
+    />
   );
 }
 
