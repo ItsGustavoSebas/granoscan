@@ -22,3 +22,6 @@ dist/
 /.impeccable/review
 /.impeccable/build
 /.impeccable/config.local.json
+
+# pruebas del análisis: imágenes generadas
+pruebas/tmp/
