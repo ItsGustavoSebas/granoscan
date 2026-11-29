@@ -25,7 +25,13 @@ export const VIDEO: {
   vertical: string
   caratula: string
   caratulaVertical: string
-} | null = null
+} | null = {
+  // La demo con las pantallas reales (`videos/`, composiciones `Demo` y `DemoVertical`). No tiene sonido.
+  horizontal: "/portada/video/demo-horizontal.mp4",
+  vertical: "/portada/video/demo-vertical.mp4",
+  caratula: "/portada/video/demo-horizontal.jpg",
+  caratulaVertical: "/portada/video/demo-vertical.jpg",
+}
 
 /** Las anclas de la barra; su texto, en `textos.ts` (`anclas`). */
 export const ANCLAS = [
