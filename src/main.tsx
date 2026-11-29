@@ -34,7 +34,12 @@ function Entrar({ alProbar }: { alProbar: () => void }) {
     setOcupado(true);
     setError('');
     const { error } = await supabase.auth.signInWithPassword({ email: correo.trim(), password: clave });
-    if (error) setError('Correo o contraseña incorrectos.');
+    if (error) {
+      // 400 = correo o contraseña mal. Cualquier otra cosa es un problema de configuración o de red.
+      if (error.status === 400) setError('Correo o contraseña incorrectos.');
+      else if (error.status === 401) setError('La app no pudo conectarse a Supabase: la clave configurada no es válida. Avisa a quien administra la app.');
+      else setError('No se pudo entrar: ' + error.message + '. Revisa la conexión y vuelve a intentar.');
+    }
     setOcupado(false);
   }
 
