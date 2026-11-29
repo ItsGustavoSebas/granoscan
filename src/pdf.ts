@@ -37,6 +37,8 @@ export async function exportarPdf(d: DatosBoleta, enlace: string | null, lienzo:
     ['Fuera de calidad', `${num(fuera)} %`],
     ['Descuento', `${num(d.descuento_total ?? 0)} %`],
     ['Peso neto', d.peso_neto_t != null ? `${num(d.peso_neto_t, 2)} t` : '—'],
+    ...(d.precio_t != null ? ([['Precio por tonelada', `US$ ${num(d.precio_t, 2)}`]] as [string, string][]) : []),
+    ...(d.peso_neto_t != null && d.precio_t != null ? ([['Monto a pagar', `US$ ${num(Math.round(d.peso_neto_t * d.precio_t * 100) / 100, 2)}`]] as [string, string][]) : []),
   ];
   y += 12;
   doc.setFontSize(11);

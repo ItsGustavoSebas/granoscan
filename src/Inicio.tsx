@@ -47,6 +47,12 @@ export default function Inicio({ perfil }: { perfil: Perfil }) {
     (a, f) => a + (f.rechazada || f.peso_neto_t == null || f.peso_bruto_t == null ? 0 : Number(f.peso_bruto_t) - Number(f.peso_neto_t)),
     0,
   );
+  // En plata: lo descontado hoy en los camiones que tienen precio cargado.
+  const descontadoUsd = hoy.reduce(
+    (a, f) =>
+      a + (f.rechazada || f.peso_neto_t == null || f.peso_bruto_t == null || f.precio_t == null ? 0 : (Number(f.peso_bruto_t) - Number(f.peso_neto_t)) * Number(f.precio_t)),
+    0,
+  );
   const rechazadas = hoy.filter((f) => f.rechazada).length;
   const conDescuento = hoy.filter((f) => !f.rechazada && Number(f.descuento_total) > 0).length;
   const fueraHoy = promedio(hoy.map(fuera).filter((x): x is number => x != null));
@@ -89,7 +95,7 @@ export default function Inicio({ perfil }: { perfil: Perfil }) {
   const resumen =
     `GranoScan · ${new Date().toLocaleDateString('es-BO')}\n` +
     `${plural(hoy.length, 'camión recibido', 'camiones recibidos')}, ${num(brutas)} t brutas y ${num(netas)} t netas.\n` +
-    `Descontado con respaldo de foto: ${num(descontadas, 2)} t en ${plural(conDescuento, 'camión', 'camiones')}.\n` +
+    `Descontado con respaldo de foto: ${num(descontadas, 2)} t${descontadoUsd > 0 ? ` (US$ ${num(descontadoUsd, 0)})` : ''} en ${plural(conDescuento, 'camión', 'camiones')}.\n` +
     `Fuera de calidad promedio: ${fueraHoy != null ? num(fueraHoy) + ' %' : 'sin datos'}. ${plural(rechazadas, 'carga rechazada', 'cargas rechazadas')}.`;
 
   async function compartir() {
@@ -131,13 +137,16 @@ export default function Inicio({ perfil }: { perfil: Perfil }) {
     }),
     ayuda: () =>
       'Este es el inicio. Dime, por ejemplo: quiero escanear una muestra del productor tal. También: cómo vamos hoy, abre el historial o abre el panel.',
+    sugerencias: () => ['Quiero escanear una muestra', '¿Cómo vamos hoy?', 'Abre el historial'],
     alActivar: () => decir(`Hola, ${perfil.nombre}. ${hablado()} Dime qué necesitas. Por ejemplo: quiero escanear una muestra del productor tal.`),
   });
 
   return (
     <div className="ancho inicio">
       <div className="saludo">
-        <h2>Tu acopio, hoy.</h2>
+        <h2>
+          Tu acopio, <span className="pieza-resaltado">hoy</span>.
+        </h2>
         <p className="tenue">
           {new Date().toLocaleDateString('es-BO', { weekday: 'long', day: 'numeric', month: 'long' })} · {perfil.nombre}
         </p>
@@ -174,7 +183,10 @@ export default function Inicio({ perfil }: { perfil: Perfil }) {
         <a className="tarjeta kpi" href="#/panel">
           <small>Descontado con respaldo</small>
           <strong>{num(descontadas, 2)} t</strong>
-          <small>{plural(conDescuento, 'camión', 'camiones')} con foto y conteo</small>
+          <small>
+            {descontadoUsd > 0 ? `US$ ${num(descontadoUsd, 0)} · ` : ''}
+            {plural(conDescuento, 'camión', 'camiones')} con foto y conteo
+          </small>
         </a>
         <a className="tarjeta kpi" href="#/panel">
           <small>Fuera de calidad</small>

@@ -4,6 +4,7 @@ export interface DatosPrellenados {
   productor?: string;
   placa?: string;
   peso?: string;
+  precio?: string;
   humedad?: string;
 }
 

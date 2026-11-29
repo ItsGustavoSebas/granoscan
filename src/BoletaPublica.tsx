@@ -33,6 +33,7 @@ export default function BoletaPublica({ codigo }: { codigo: string }) {
         peso_neto_t: data.peso_neto_t,
         descuento_total: data.descuento_total,
         granos_total: data.granos_total,
+        precio_t: data.precio_t == null ? null : Number(data.precio_t),
         porcentajes,
         rechazo: data.rechazada ? data.motivo_rechazo || 'Supera el límite de rechazo.' : null,
         anulada: data.estado === 'anulada' ? data.motivo_anulacion || 'Sin motivo registrado.' : null,
@@ -68,6 +69,7 @@ export default function BoletaPublica({ codigo }: { codigo: string }) {
       leer_boleta: { descripcion: 'Leer la boleta en voz alta. Sin args.', hacer: leer },
     }),
     ayuda: () => 'Esta es la boleta de la recepción. Puedes pedirme: léela, o descargar.',
+    sugerencias: () => ['Lee la boleta', 'Descargar'],
     alActivar: () => decir(leer()),
     reglas: (x) => {
       if (x.split(' ').length > 3) return false;

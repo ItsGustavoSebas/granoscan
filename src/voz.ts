@@ -28,6 +28,33 @@ export function placaDicha(texto: string): string {
   return m ? `${m[1]}-${m[2]}` : s;
 }
 
+// Saca los datos de una frase dicha de corrido, sin IA:
+// «quiero escanear los granos del productor Juan Pérez, con la placa 2847 KTR, el precio es 310 y la humedad es 13,5».
+export function datosEnFrase(crudo: string): { productor?: string; placa?: string; peso?: string; precio?: string; humedad?: string } {
+  const d: { productor?: string; placa?: string; peso?: string; precio?: string; humedad?: string } = {};
+  // "28 coma 5" → "28,5", y todo en minúsculas sin tildes para buscar.
+  const t = crudo
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/(\d)\s+(?:coma|punto|con)\s+(\d)/g, '$1,$2');
+  const numeroTras = (palabras: string) => {
+    const m = t.match(new RegExp(`\\b(?:${palabras})\\b\\D{0,30}?(\\d+(?:[.,]\\d+)?)`));
+    return m ? m[1].replace('.', ',') : undefined;
+  };
+  d.precio = numeroTras('precio|pagan|pagamos|a razon de');
+  d.humedad = numeroTras('humedad');
+  d.peso = numeroTras('peso|pesa|pesan|pesando') ?? t.match(/(\d+(?:[.,]\d+)?)\s*(?:toneladas|tonelada|tn)\b/)?.[1]?.replace('.', ',');
+  const placa = t.match(/\bplaca\b\D{0,12}?(\d{3,4})[\s-]*([a-z])[\s.-]*([a-z])[\s.-]*([a-z])\b/) ?? t.match(/\b(\d{3,4})[\s-]*([a-z])[\s.-]*([a-z])[\s.-]*([a-z])\b/);
+  if (placa) d.placa = `${placa[1]}-${(placa[2] + placa[3] + placa[4]).toUpperCase()}`;
+  const prod = crudo.match(
+    /\b(?:productora?|proveedora?|de don|de doña|de dona|del señor|del senor|de la señora|de la senora)\s+(.+?)(?=\s*,|\s+con\s+(?:la\s+)?placa|\s+(?:la\s+)?placa\b|\s+(?:y\s+)?(?:el\s+)?precio\b|\s+(?:y\s+)?(?:la\s+)?humedad\b|\s+(?:y\s+)?(?:el\s+)?peso\b|\s+(?:que\s+)?pesa\b|\s*$)/i,
+  );
+  if (prod) d.productor = prod[1].replace(/[.;!?]+$/, '').trim();
+  for (const k of Object.keys(d) as (keyof typeof d)[]) if (!d[k]) delete d[k];
+  return d;
+}
+
 const MENSAJE_ERROR: Record<string, string> = {
   network: 'Sin internet no podemos escucharte. Escribe lo que necesitas o usa los botones.',
   'audio-capture': 'No encontramos el micrófono de este equipo.',

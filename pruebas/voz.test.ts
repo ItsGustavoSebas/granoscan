@@ -1,5 +1,5 @@
 // Prueba de las funciones que interpretan lo que se dicta. Uso: node pruebas/voz.test.ts
-import { normalizar, numeroDicho, placaDicha } from '../src/voz.ts';
+import { datosEnFrase, normalizar, numeroDicho, placaDicha } from '../src/voz.ts';
 
 const casos: [string, unknown, unknown][] = [
   ['placa con espacios', placaDicha('1234 a b c'), '1234-ABC'],
@@ -10,6 +10,18 @@ const casos: [string, unknown, unknown][] = [
   ['número entero', numeroDicho('son 15 por ciento'), '15'],
   ['sin número', numeroDicho('no sé'), null],
   ['normalizar', normalizar('¿Cómo, qué HAGO?'), 'como que hago'],
+  [
+    'frase completa',
+    JSON.stringify(datosEnFrase('Quiero escanear los granos del productor Juan Pérez, con la placa 2847 KTR, el precio es 310 y la humedad es 13,5')),
+    JSON.stringify({ precio: '310', humedad: '13,5', placa: '2847-KTR', productor: 'Juan Pérez' }),
+  ],
+  [
+    'frase sin comas',
+    JSON.stringify(datosEnFrase('quiero escanear una muestra de soya del productor Ramón Vaca con la placa 1234 a b c el precio es 305 coma 5 y la humedad es 14')),
+    JSON.stringify({ precio: '305,5', humedad: '14', placa: '1234-ABC', productor: 'Ramón Vaca' }),
+  ],
+  ['solo productor', JSON.stringify(datosEnFrase('quiero escanear una muestra del productor Los Tajibos')), JSON.stringify({ productor: 'Los Tajibos' })],
+  ['con peso', JSON.stringify(datosEnFrase('recibir un camión de don Pedro, pesa 28 coma 4 toneladas')), JSON.stringify({ peso: '28,4', productor: 'Pedro' })],
 ];
 let fallas = 0;
 for (const [nombre, obtenido, esperado] of casos) {

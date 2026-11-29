@@ -78,6 +78,17 @@ function App() {
   const [prueba, setPrueba] = useState(false);
   const [sinPerfil, setSinPerfil] = useState(false);
   const { t } = useIdioma();
+  const [enLinea, setEnLinea] = useState(navigator.onLine);
+
+  useEffect(() => {
+    const f = () => setEnLinea(navigator.onLine);
+    addEventListener('online', f);
+    addEventListener('offline', f);
+    return () => {
+      removeEventListener('online', f);
+      removeEventListener('offline', f);
+    };
+  }, []);
 
   useEffect(() => {
     if (!supabase) return;
@@ -132,8 +143,8 @@ function App() {
   const conAsistente = publica || !!perfil || prueba;
 
   return (
-    <ProveedorAsistente visible={conAsistente}>
     <div className={conAsistente ? 'gs con-asistente' : 'gs'}>
+    <ProveedorAsistente visible={conAsistente}>
       <header className="cabecera">
         <a className="marca" href={publica ? '#/' : '#/app'}>
           <span className="logo" />
@@ -166,6 +177,7 @@ function App() {
           </nav>
         )}
       </header>
+      {!enLinea && <p className="sin-senal">{t('sinSenal')}</p>}
       <div className="franja-idioma">
         <SelectorIdioma />
       </div>
@@ -175,8 +187,8 @@ function App() {
         </div>
         {contenido}
       </main>
-    </div>
     </ProveedorAsistente>
+    </div>
   );
 }
 

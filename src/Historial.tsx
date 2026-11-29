@@ -55,6 +55,7 @@ export default function Historial() {
         },
       },
     }),
+    sugerencias: () => ['Quiero escanear una muestra', 'Abre el panel', 'Vuelve al inicio'],
     ayuda: () => 'Este es el historial. Puedes pedirme: busca la placa tal, abre la boleta número tal, o nueva recepción.',
     reglas: (x) => {
       if (x.split(' ').length <= 3 && /\b(nueva|recepcion)/.test(x)) return (location.hash = '#/recepcion'), true;
@@ -64,7 +65,9 @@ export default function Historial() {
 
   return (
     <div className="columna">
-      <h2>Historial</h2>
+      <h2>
+        Tus <span className="pieza-resaltado">recepciones</span>.
+      </h2>
       <SelectorPeriodo valor={periodo} alCambiar={setPeriodo} />
       <input id="buscar" value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar por placa, productor o número" />
       {error && <p className="error">{error}</p>}

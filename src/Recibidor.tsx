@@ -58,6 +58,7 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
   const [productor, setProductor] = useState('');
   const [peso, setPeso] = useState('');
   const [humedad, setHumedad] = useState('');
+  const [precio, setPrecio] = useState('');
   const [reglas, setReglas] = useState<Regla[]>(REGLAS_EJEMPLO);
   const [tablaId, setTablaId] = useState<string | null>(null);
   const [tomas, setTomas] = useState<Toma[]>([]);
@@ -86,8 +87,25 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
       setProductor(d.productor ?? '');
       setPeso(d.peso ?? '');
       setHumedad(d.humedad ?? '');
+      setPrecio(d.precio ?? '');
       setCampo(0);
       setPaso('foto');
+      // Repite lo anotado, para que la persona lo confirme de oído, y dice qué sigue.
+      const anotado = [
+        d.productor && `productor ${d.productor}`,
+        d.placa && `placa ${d.placa.replace('-', ' ')}`,
+        d.peso && `${d.peso} toneladas`,
+        d.precio && `precio ${d.precio} por tonelada`,
+        d.humedad && `humedad ${d.humedad} por ciento`,
+      ].filter(Boolean);
+      setTimeout(
+        () =>
+          decir(
+            (anotado.length ? `Anotado: ${anotado.join(', ')}. ` : 'Empezamos una recepción. ') +
+              'Ahora apunta la cámara a la bandeja con los granos extendidos, hasta que llene la pantalla. Cuando esté lista, di: foto.',
+          ),
+        120,
+      );
     };
     aplicar();
     window.addEventListener(EVENTO_PRELLENAR, aplicar);
@@ -122,6 +140,7 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
   const aNumero = (v: string) => (v ? parseFloat(v.replace(',', '.')) : null);
   const pesoN = aNumero(peso);
   const humedadN = aNumero(humedad);
+  const precioN = aNumero(precio);
   const resumen = useMemo(() => (tomas.length ? resumir(tomas.map((x) => x.resultado.granos)) : null), [tomas]);
   const descuento = useMemo(
     () => (resumen ? calcularDescuento(resumen.porcentajes, humedadN, reglas) : null),
@@ -143,6 +162,7 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
           descuento_total: descuento.total,
           granos_total: resumen.total,
           porcentajes: resumen.porcentajes,
+          precio_t: precioN,
           rechazo: descuento.rechazo,
         }
       : null;
@@ -197,7 +217,7 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
   function acciones(): Record<string, AccionAsistente> {
     const a: Record<string, AccionAsistente> = {
       poner_datos: {
-        descripcion: 'Anotar datos del camión. args (todos opcionales, solo los que la persona dijo): {"placa": "1234-ABC", "productor": "nombre", "peso": "28,4" (toneladas), "humedad": "13,5" (porcentaje)}',
+        descripcion: 'Anotar datos del camión. args (todos opcionales, solo los que la persona dijo): {"placa": "1234-ABC", "productor": "nombre", "peso": "28,4" (toneladas), "precio": "310" (por tonelada), "humedad": "13,5" (porcentaje)}',
         hacer: (x) => {
           const v = {
             placa: x.placa ? placaDicha(String(x.placa)) : placa,
@@ -209,6 +229,7 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
           setProductor(v.productor);
           setPeso(v.peso);
           setHumedad(v.humedad);
+          if (x.precio != null && numeroDicho(String(x.precio))) setPrecio(numeroDicho(String(x.precio))!);
           if (paso === 'datos') seguirDatos(v);
           return paso === 'datos' ? false : 'Anotado.';
         },
@@ -249,7 +270,7 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
     estado: () => ({
       paso,
       pregunta_actual: paso === 'datos' ? CAMPOS[campo] : null,
-      datos: { placa, productor, peso, humedad },
+      datos: { placa, productor, peso, precio, humedad },
       fotos: tomas.length,
       resultado: resumen ? { granos: resumen.total, porcentajes: resumen.porcentajes, dudosos: resumen.dudosos, descuento: descuento?.total, rechazo: descuento?.rechazo ?? null } : null,
       boleta_guardada: guardada?.numero ?? null,
@@ -257,6 +278,14 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
     }),
     acciones,
     ayuda: () => AYUDA[paso],
+    sugerencias: () =>
+      paso === 'datos'
+        ? ['Saltar', 'Abre la cámara', 'Ayuda']
+        : paso === 'foto'
+          ? ['Foto', 'Ayuda']
+          : paso === 'resultado'
+            ? ['Confirmar', 'Otra foto', '¿Cuánto es el descuento?']
+            : ['Descarga el PDF', 'Nueva recepción'],
     alActivar: () => {
       if (paso === 'datos') {
         setCampo(0);
@@ -467,6 +496,7 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
           granos_total: resumen.total,
           descuento_total: descuento.total,
           peso_neto_t: descuento.rechazo ? null : neto,
+          precio_t: precioN,
           rechazada: !!descuento.rechazo,
           motivo_rechazo: descuento.rechazo,
           estado: 'confirmada',
@@ -536,6 +566,7 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
     setProductor('');
     setPeso('');
     setHumedad('');
+    setPrecio('');
     setTomas([]);
     setActiva(0);
     setElegido(-1);
@@ -585,6 +616,10 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
               <input id="humedad" value={humedad} onChange={(e) => setHumedad(e.target.value)} inputMode="decimal" placeholder="13,5" />
             </label>
           </div>
+          <label>
+            {t('rec.precio')}
+            <input id="precio" value={precio} onChange={(e) => setPrecio(e.target.value)} inputMode="decimal" placeholder="310" />
+          </label>
           <button className="boton pri" onClick={() => setPaso(tomas.length ? 'resultado' : 'foto')}>
             {t('continuar')}
           </button>
@@ -680,6 +715,12 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
               <strong>{!descuento.rechazo && neto != null ? `${num(neto, 2)} t` : '—'}</strong>
             </div>
           </div>
+          {!descuento.rechazo && neto != null && precioN != null && (
+            <div className="tarjeta monto">
+              <small>{t('bol.monto')}</small>
+              <strong>US$ {num(Math.round(neto * precioN * 100) / 100, 2)}</strong>
+            </div>
+          )}
           <div className="dos">
             <button className="boton sec" onClick={() => setPaso('foto')} disabled={tomas.length >= MAX_FOTOS}>
               {tomas.length >= MAX_FOTOS ? t('res.maximo') : t('res.agregar')}
@@ -704,7 +745,7 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
           <h2>{t('bol.titulo')}</h2>
           <Boleta d={datosBoleta}>
             {guardada ? (
-              <div className="tarjeta qrfila">
+              <div className="qrfila">
                 <CodigoQR texto={enlaceBoleta(guardada.codigo)} />
                 <div>
                   <b>{t('bol.escanea')}</b>
