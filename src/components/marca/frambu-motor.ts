@@ -17,22 +17,31 @@
 
 import {
   COLORES_DE_FRAMBU as C,
-  FRAMBU_GRANOS,
-  FRAMBU_HOJAS,
-  FRAMBU_TALLO,
-  FRAMBU_VOLUMEN,
+  FRAMBU_SILUETA,
+  FRAMBU_SOMBRERO,
+  bordeDelSombrero,
+  detallesDelGrano,
+  dibujoDelSombrero,
 } from "@/lib/marca"
 
 /* ---- Las expresiones: los ojos de la hoja --------------------------------
  * En la caja de 200 de `lib/marca.ts`. Los ojos son siempre cápsulas
  * alargadas (largo 1,10): sin círculos, salvo el corazón y las espirales. */
 
-const LARGO = 1.1
-const PAPEL = C.hoja
+const PAPEL = C.ojos
+
+/**
+ * El largo y la forma de los ojos. Se toca desde el laboratorio
+ * (`docs/frambu/prototipo-boopface.html`); el motor los redibuja al cambiar.
+ */
+export const AJUSTE_DE_OJOS = { largo: 1.1, redondos: false }
 
 function pildora(x: number, y: number, w = 13, h = 24) {
-  const alto = h * LARGO
-  return `<rect x="${x}" y="${y + h / 2 - alto / 2}" width="${w}" height="${alto}" rx="${w / 2}" fill="${PAPEL}"/>`
+  const { largo, redondos } = AJUSTE_DE_OJOS
+  // Redondos: un círculo del ancho del ojo (más grande si era más alto, como en Sorpresa).
+  const alto = redondos ? w * (h / 24) : h * largo
+  const ancho = redondos ? alto : w
+  return `<rect x="${x + (w - ancho) / 2}" y="${y + h / 2 - alto / 2}" width="${ancho}" height="${alto}" rx="${ancho / 2}" fill="${PAPEL}"/>`
 }
 const linea = (d: string, w = 5.5) =>
   `<path d="${d}" fill="none" stroke="${PAPEL}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`
@@ -43,7 +52,7 @@ function conParpado(
   w: number,
   h: number,
   y1: number,
-  y2: number
+  y2: number,
 ) {
   const id = `frambu-parpado-${parpados++}`
   return `<clipPath id="${id}"><polygon points="${x - 2},${y1} ${x + w + 2},${y2} ${x + w + 2},${y + h + 2} ${x - 2},${y + h + 2}"/></clipPath><g clip-path="url(#${id})">${pildora(x, y, w, h)}</g>`
@@ -174,7 +183,7 @@ export const EXPRESIONES_DE_FRAMBU = {
     uso: "La IA trabaja.",
     ojos: () => pildora(90, 94) + pildora(116, 94),
     fuera: (tinta) =>
-      `<g fill="${tinta}"><circle cx="146" cy="70" r="3"/><circle cx="156" cy="60" r="4"/><circle cx="168" cy="47" r="5"/></g>`,
+      `<g fill="${tinta}"><circle cx="56" cy="86" r="3"/><circle cx="45" cy="75" r="4"/><circle cx="32" cy="62" r="5"/></g>`,
     pose: { ...QUIETA, giro: -4 },
     inicio: 480,
     final: 420,
@@ -277,7 +286,7 @@ export const EXPRESIONES_DE_FRAMBU = {
     ojos: () =>
       linea("M83 109 Q89.5 131 96 109") + linea("M110 109 Q116.5 131 123 109"),
     fuera: (tinta) =>
-      `<text x="138" y="70" font-family="system-ui" font-weight="800" font-size="14" fill="${tinta}">z</text><text x="150" y="56" font-family="system-ui" font-weight="800" font-size="10" fill="${tinta}" opacity=".7">z</text>`,
+      `<text x="46" y="88" font-family="system-ui" font-weight="800" font-size="14" fill="${tinta}">z</text><text x="34" y="74" font-family="system-ui" font-weight="800" font-size="10" fill="${tinta}" opacity=".7">z</text>`,
     pose: { ...QUIETA, tx: -0.04, ty: 1.28, sx: 1.02, sy: 0.98 },
     inicio: 900,
     final: 640,
@@ -340,24 +349,22 @@ const crudo = ([x, y]: [number, number]): [number, number] => [
   (y * K + B - 7.2) / 0.94,
 ]
 
-/** El contorno de la unión de los granos, en orden, para la cabeza del motor. */
-function contornoDeFrambu() {
+/** El contorno del grano, en orden, para la cabeza del motor. */
+function contornoDeFrambu(svg: SVGSVGElement) {
+  // Se mide sobre un trazado de verdad: el navegador sabe recorrer las curvas.
+  const trazado = document.createElementNS(SVG, "path")
+  trazado.setAttribute("d", FRAMBU_SILUETA)
+  svg.append(trazado)
+  const largo = trazado.getTotalLength()
   const puntos: Array<[number, number]> = []
-  for (const { cx, cy, r } of FRAMBU_GRANOS) {
-    for (let g = 0; g < 360; g += 3) {
-      const a = (g * Math.PI) / 180
-      const p: [number, number] = [cx + r * Math.cos(a), cy + r * Math.sin(a)]
-      const adentro = FRAMBU_GRANOS.some(
-        (o) =>
-          (o.cx !== cx || o.cy !== cy) &&
-          Math.hypot(p[0] - o.cx, p[1] - o.cy) < o.r - 0.05
-      )
-      if (!adentro) puntos.push(p)
-    }
+  for (let i = 0; i < 160; i++) {
+    const p = trazado.getPointAtLength((largo * i) / 160)
+    puntos.push([p.x, p.y])
   }
+  trazado.remove()
   puntos.sort(
     (a, b) =>
-      Math.atan2(a[1] - 116, a[0] - 100) - Math.atan2(b[1] - 116, b[0] - 100)
+      Math.atan2(a[1] - 116, a[0] - 100) - Math.atan2(b[1] - 116, b[0] - 100),
   )
   return puntos.map(crudo).map(([x, y]) => ({ x, y }))
 }
@@ -397,6 +404,12 @@ export interface FrambuVivo {
   /** Al cambiar la expresión que se ve (también cuando vuelve sola a Quieto). */
   alCambiar(llamar: (expresion: ExpresionDeFrambu) => void): void
   /** Para el dibujo de cada cuadro (fuera de la vista) y lo reanuda. */
+  /**
+   * El sombrero cae desde arriba por su cuenta: aparece tras `demora`
+   * milisegundos a `alto` unidades de la coronilla (caja de 240), cae con
+   * gravedad, rebota y aplasta un poco al grano al aterrizar.
+   */
+  soltarSombrero(opciones?: { alto?: number; demora?: number }): void
   pausar(): void
   reanudar(): void
   destruir(): void
@@ -405,7 +418,7 @@ export interface FrambuVivo {
 /** Crea a Frambu vivo dentro de `contenedor`. Carga el motor la primera vez. */
 export async function crearFrambuVivo(
   contenedor: HTMLElement,
-  { lado, gestos = true, tinta = C.tinta }: OpcionesDeFrambu
+  { lado, gestos = true, tinta = C.tinta }: OpcionesDeFrambu,
 ): Promise<FrambuVivo> {
   await import("boopface/lite")
   await customElements.whenDefined("boop-face")
@@ -443,21 +456,24 @@ export async function crearFrambuVivo(
     return el
   }
 
-  // La cabeza: la silueta de los granos. El motor la aplana al 90 %: a Frambu no.
+  // La cabeza: la silueta del grano. El motor la aplana al 90 %: a Frambu no.
   const forma = pieza("headShape")
-  const d = cara._pointsToPath(contornoDeFrambu())
+  const d = cara._pointsToPath(
+    contornoDeFrambu(raiz.querySelector("svg") as SVGSVGElement),
+  )
   forma.setAttribute("d", d)
   cara._baseHeadPathD = d
   cara._baseHeadPoints = cara._parseHeadPoints(d)
   cara._headFlattenedR32 = true
 
   const movimiento = pieza("headMotion")
+  const enLaCabeza = `transform="translate(7.2 7.2) scale(.94)"`
   // Detrás, el borde de papel con la misma forma.
   movimiento.insertBefore(
     grupo(
-      `<use href="#headShape" transform="translate(7.2 7.2) scale(.94)" fill="${PAPEL}" stroke="${PAPEL}" stroke-width="17" stroke-linejoin="round"/>`
+      `<use href="#headShape" ${enLaCabeza} fill="${C.hoja}" stroke="${C.hoja}" stroke-width="17" stroke-linejoin="round"/>`,
     ),
-    pieza("head")
+    pieza("head"),
   )
   // Los ojos del motor siguen moviéndose pero no se ven: dan la mirada y el
   // parpadeo. Encima van los de Frambu.
@@ -465,16 +481,26 @@ export async function crearFrambuVivo(
   ;(ojoDelMotor.parentNode as SVGElement).style.opacity = "0"
   const base = pieza("leftBase")
 
-  const hojas = grupo(`
-    <g transform="${MAPA}">
-      ${FRAMBU_VOLUMEN.puntos.map((p) => `<circle cx="${p.cx}" cy="${p.cy}" r="${p.r}" fill="${C.brillo}"/>`).join("")}
-      <g fill="${PAPEL}" stroke="${PAPEL}" stroke-width="8">${FRAMBU_HOJAS.map((h) => `<path d="${h}"/>`).join("")}</g>
-      <path d="${FRAMBU_TALLO}" stroke="${C.tinta}" stroke-width="5" stroke-linecap="round"/>
-      <g fill="${C.tinta}">${FRAMBU_HOJAS.map((h) => `<path d="${h}"/>`).join("")}</g>
-    </g>`)
-  movimiento.append(hojas)
-  // Donde nace el tallo: el punto del contorno más cercano a (100, 58).
-  const [nx, ny] = crudo([100, 58])
+  // Encima de la cabeza, la sombra, el hilo y los brillos, recortados por la
+  // silueta: se aplastan con ella.
+  movimiento.append(
+    grupo(`
+    <clipPath id="frambu-grano"><use href="#headShape" ${enLaCabeza}/></clipPath>
+    <g clip-path="url(#frambu-grano)"><g transform="${MAPA}">${detallesDelGrano()}</g></g>`),
+  )
+
+  // El punto de la coronilla donde se apoya el sombrero. Sigue a la silueta
+  // cuando el motor la estira o la aplasta.
+  const S = FRAMBU_SOMBRERO
+  const coronilla = grupo()
+  const apoyo = document.createElementNS(SVG, "g")
+  apoyo.setAttribute(
+    "transform",
+    `${MAPA} translate(${S.ancla.x} ${S.ancla.y})`,
+  )
+  coronilla.append(apoyo)
+  movimiento.append(coronilla)
+  const [nx, ny] = crudo([S.ancla.x, S.ancla.y - 4])
   let nace = 0
   cara._baseHeadPoints.forEach((p, i) => {
     const q = cara._baseHeadPoints[nace]
@@ -495,6 +521,18 @@ export async function crearFrambuVivo(
   arrastre.before(pose)
   pose.append(arrastre)
 
+  // El sombrero va fuera de todo el movimiento, en dos capas hermanas de la
+  // pose: el borde de papel detrás del grano y la paja delante. Cada cuadro
+  // se coloca sobre la coronilla con su propio resorte (`moverSombrero`).
+  const detras = grupo(`<g>${bordeDelSombrero(10)}</g>`)
+  const delante = grupo(`<g>${dibujoDelSombrero("frambu")}</g>`)
+  pose.before(detras)
+  pose.after(delante)
+  const sombreros = [
+    detras.firstElementChild,
+    delante.firstElementChild,
+  ] as SVGGElement[]
+
   /* ---- Inicio, bucle y final -------------------------------------------- */
   type Fase = "entrada" | "bucle" | "salida"
   const reducir = matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -508,6 +546,7 @@ export async function crearFrambuVivo(
     mostrada: "quieto" as ExpresionDeFrambu,
     cerrado: false,
     abiertos: false,
+    firma: "",
     pose: { ...QUIETA },
     velocidad: { tx: 0, ty: 0, giro: 0, sx: 0, sy: 0 } as Pose,
   }
@@ -616,14 +655,21 @@ export async function crearFrambuVivo(
       dibujarOjos()
     }
 
-    // Las hojas, atadas a la cabeza: siguen al punto donde nace el tallo.
+    // Los ojos ajustados desde el laboratorio.
+    const firma = `${AJUSTE_DE_OJOS.largo}|${AJUSTE_DE_OJOS.redondos}`
+    if (firma !== estado.firma) {
+      estado.firma = firma
+      dibujarOjos()
+    }
+
+    // La coronilla sigue al punto de la silueta donde se apoya el sombrero.
     const ahoraPuntos = cara._parseHeadPoints(forma.getAttribute("d") ?? "")
     const p0 = cara._baseHeadPoints[nace]
     const p1 = ahoraPuntos[nace]
     if (p0 && p1 && ahoraPuntos.length === cara._baseHeadPoints.length) {
-      hojas.setAttribute(
+      coronilla.setAttribute(
         "transform",
-        `translate(${((p1.x - p0.x) * 0.94).toFixed(2)} ${((p1.y - p0.y) * 0.94).toFixed(2)})`
+        `translate(${((p1.x - p0.x) * 0.94).toFixed(2)} ${((p1.y - p0.y) * 0.94).toFixed(2)})`,
       )
     }
 
@@ -632,7 +678,7 @@ export async function crearFrambuVivo(
       for (const g of ojos.querySelectorAll<SVGGElement>("[data-giro]")) {
         g.setAttribute(
           "transform",
-          `rotate(${((t * 220) % 360).toFixed(1)} ${g.dataset.giro})`
+          `rotate(${((t * 220) % 360).toFixed(1)} ${g.dataset.giro})`,
         )
       }
       if (estado.mostrada === "pensando") {
@@ -641,15 +687,15 @@ export async function crearFrambuVivo(
           .forEach((c, i) =>
             c.setAttribute(
               "opacity",
-              (0.25 + 0.75 * ((Math.sin(t * 4 - i * 1.1) + 1) / 2)).toFixed(2)
-            )
+              (0.25 + 0.75 * ((Math.sin(t * 4 - i * 1.1) + 1) / 2)).toFixed(2),
+            ),
           )
       }
       fuera.setAttribute(
         "transform",
         estado.mostrada === "dormido"
           ? `translate(0 ${(-4 * ((t * 0.6) % 1)).toFixed(2)})`
-          : ""
+          : "",
       )
     }
     const visible = estado.fase === "bucle" ? 1 : Math.min(1, Math.max(0, abre))
@@ -658,12 +704,12 @@ export async function crearFrambuVivo(
       (estado.mostrada === "dormido" && !reducir
         ? visible * (1 - ((t * 0.6) % 1) * 0.7)
         : visible
-      ).toFixed(2)
+      ).toFixed(2),
     )
 
     // La mirada del motor más lo que mueve la expresión.
     const m = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(
-      ojoDelMotor.getAttribute("transform") ?? ""
+      ojoDelMotor.getAttribute("transform") ?? "",
     )
     const mx = (m ? ((Number(m[1]) - 86) * 0.5) / K : 0) + ojo.dx
     const my = (m ? ((Number(m[2]) - 126) * 0.5) / K : 0) + ojo.dy
@@ -671,7 +717,7 @@ export async function crearFrambuVivo(
     const sx = (1 + (1 - Math.min(1, abre)) * 0.12) * ojo.sx
     ojos.setAttribute(
       "transform",
-      `translate(${mx.toFixed(2)} ${my.toFixed(2)}) rotate(${ojo.giro.toFixed(2)} 103 114) translate(103 114) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(-103 -114)`
+      `translate(${mx.toFixed(2)} ${my.toFixed(2)}) rotate(${ojo.giro.toFixed(2)} 103 114) translate(103 114) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(-103 -114)`,
     )
 
     // El cuerpo va a su destino con un resorte que se pasa un poco.
@@ -689,9 +735,99 @@ export async function crearFrambuVivo(
     const { tx, ty, giro, sx: px, sy: py } = estado.pose
     pose.setAttribute(
       "transform",
-      `${MAPA} translate(${tx.toFixed(2)} ${ty.toFixed(2)}) rotate(${giro.toFixed(2)} 100 120) translate(100 184) scale(${px.toFixed(4)} ${py.toFixed(4)}) translate(-100 -184) scale(${1 / K}) translate(${-A} ${-B})`
+      `${MAPA} translate(${tx.toFixed(2)} ${ty.toFixed(2)}) rotate(${giro.toFixed(2)} 100 120) translate(100 184) scale(${px.toFixed(4)} ${py.toFixed(4)}) translate(-100 -184) scale(${1 / K}) translate(${-A} ${-B})`,
     )
+    moverSombrero()
     reloj = requestAnimationFrame(cuadro)
+  }
+
+  /* ---- El sombrero --------------------------------------------------------
+   * Es un objeto aparte apoyado en la coronilla. Cada cuadro se mide dónde
+   * quedó la coronilla (con todo: la pose, el arrastre, la gelatina) y el
+   * sombrero la sigue con inercia: se atrasa, se inclina contra el movimiento,
+   * se levanta cuando el grano frena hacia arriba o cae, y vuelve a asentarse.
+   * No se hunde en la cabeza ni se aplasta: es paja, no gelatina. */
+  const sombrero = { x: 0, y: 0, giro: 0, vx: 0, vy: 0, vg: 0 }
+  let antes: {
+    x: number
+    y: number
+    g: number
+    vx: number
+    vy: number
+    vg: number
+  } | null = null
+  // La caída del sombrero, si se pidió: desde cuándo se ve y de qué alto.
+  let caida: { desde: number; alto: number } | null = null
+  let escondido = false
+  const GRAVEDAD = 1.1
+  const grados = (r: number) => (r * 180) / Math.PI
+  const acotar = (v: number, min: number, max: number) =>
+    Math.min(max, Math.max(min, v))
+
+  function moverSombrero() {
+    const marco = detras.getCTM()
+    const punto = apoyo.getCTM()
+    if (!marco || !punto) return
+    const m = marco.inverse().multiply(punto)
+    const ahora = { x: m.e, y: m.f, g: grados(Math.atan2(m.b, m.a)) }
+    // Paja: toma el tamaño, no el aplaste.
+    const escala = Math.sqrt(Math.abs(m.a * m.d - m.b * m.c))
+    const f = sombrero
+    // Esperando para caer: arriba y sin verse.
+    const esperando = caida !== null && performance.now() < caida.desde
+    if (esperando !== escondido) {
+      escondido = esperando
+      for (const capa of [detras, delante]) {
+        capa.style.transition = "opacity 120ms ease-out"
+        capa.style.opacity = esperando ? "0" : ""
+      }
+    }
+    if (caida && esperando) {
+      Object.assign(f, { x: 0, y: -caida.alto, vx: 0, vy: 0 })
+    }
+    if (!reducir && antes) {
+      const vx = ahora.x - antes.x
+      const vy = ahora.y - antes.y
+      const vg = ((ahora.g - antes.g + 540) % 360) - 180
+      // Lo que el grano aceleró, el sombrero lo siente al revés.
+      const ax = acotar(vx - antes.vx, -12, 12)
+      const ay = acotar(vy - antes.vy, -12, 12)
+      const ag = acotar(vg - antes.vg, -12, 12)
+      f.vx = (f.vx - f.x * 0.14 - ax * 0.8) * 0.8
+      // Cayendo, manda la gravedad; apoyado, el resorte.
+      if (caida) {
+        if (!esperando) f.vy += GRAVEDAD
+      } else f.vy = (f.vy - f.y * 0.12 - ay * 0.9) * 0.82
+      f.vg = (f.vg - f.giro * 0.09 - ax * 1.6 - ag * 0.7) * 0.86
+      f.x = acotar(f.x + f.vx, -7, 7)
+      f.y += f.vy
+      f.giro = acotar(f.giro + f.vg, -24, 24)
+      // Apoyado: no se hunde. Al caer de vuelta rebota apenas.
+      if (f.y > 0) {
+        f.y = 0
+        if (caida && f.vy > 0) {
+          // Aterriza: el grano se aplasta un poco, el sombrero se mece y
+          // rebota cada vez menos hasta quedar.
+          const golpe = f.vy
+          estado.velocidad.sy -= Math.min(0.07, golpe * 0.006)
+          estado.velocidad.sx += Math.min(0.06, golpe * 0.005)
+          f.vg += (f.giro > 0 ? -1 : 1) * Math.min(3.5, golpe * 0.25)
+          f.vy = -golpe * 0.3
+          if (Math.abs(f.vy) < 1.5) {
+            f.vy = 0
+            caida = null
+          }
+        } else if (f.vy > 0) f.vy *= -0.25
+      }
+      if (!caida) f.y = Math.max(f.y, -26)
+      antes = { ...ahora, vx, vy, vg }
+    } else {
+      antes = { ...ahora, vx: 0, vy: 0, vg: 0 }
+    }
+    // Levantado, se inclina un poco más: ya no lo sostiene la cabeza.
+    const suelto = Math.min(1, -f.y / 12)
+    const transformar = `translate(${(ahora.x + f.x).toFixed(2)} ${(ahora.y + f.y).toFixed(2)}) rotate(${(ahora.g + f.giro * (1 + 0.5 * suelto)).toFixed(2)}) scale(${escala.toFixed(4)}) translate(${-S.ancla.x} ${-S.ancla.y})`
+    for (const g of sombreros) g.setAttribute("transform", transformar)
   }
 
   reloj = requestAnimationFrame(cuadro)
@@ -725,11 +861,18 @@ export async function crearFrambuVivo(
     alCambiar(llamar) {
       avisar = llamar
     },
+    soltarSombrero({ alto = 150, demora = 0 } = {}) {
+      if (reducir) return
+      caida = { desde: performance.now() + demora, alto }
+      Object.assign(sombrero, { y: -alto, vy: 0, giro: -12, vg: 0 })
+    },
     pausar() {
       cancelAnimationFrame(reloj)
       reloj = 0
     },
     reanudar() {
+      // Sin la medida de antes: si no, la pausa se leería como un sacudón.
+      antes = null
       if (!reloj) reloj = requestAnimationFrame(cuadro)
     },
     destruir() {
@@ -752,7 +895,7 @@ export async function crearFrambuVivo(
         e.stopImmediatePropagation()
       }
     },
-    { capture: true }
+    { capture: true },
   )
 
   cara.addEventListener(
@@ -766,7 +909,7 @@ export async function crearFrambuVivo(
         }
       }
     },
-    { capture: true }
+    { capture: true },
   )
 
   cara.addEventListener(
@@ -785,7 +928,7 @@ export async function crearFrambuVivo(
         e.stopImmediatePropagation()
       }
     },
-    { capture: true }
+    { capture: true },
   )
 
   cara.addEventListener(
@@ -793,7 +936,7 @@ export async function crearFrambuVivo(
     () => {
       inicioToque = null
     },
-    { capture: true }
+    { capture: true },
   )
 
   // En escritorio / mouse: click hace la cara ><
