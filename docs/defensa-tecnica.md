@@ -25,7 +25,7 @@ La impureza no la decide la red (no había ejemplos para entrenarla): se reconoc
 
 **¿Con qué la entrenaron?** Con el conjunto público Soybean Seeds: 5.510 fotos de granos reales, licencia CC BY 4.0. Se apartó el 20 % para medir. Los granos de entrenamiento se pegaron sobre bandejas y se pasaron por el análisis de la app, para que la red aprenda de los mismos recortes que va a ver (`pruebas/montaje.py`, `pruebas/volcar_bandejas.ts`, `pruebas/entrenar_cnn.py`).
 
-**¿Por qué no solo reglas de color?** Empezamos así y lo medimos: con granos reales acertaban el 4,6 %. Los defectos son locales y el grano real es pálido; las reglas lo tomaban por impureza.
+**¿Por qué no solo reglas de color?** Empezamos así y lo medimos: con granos reales, las primeras reglas acertaban el 4,6 %; mejoradas para mirar el grano por dentro, 38 %; la red, 89 %. Los defectos son locales y el grano real es pálido; las reglas lo tomaban por impureza.
 
 **¿Qué tan exacto es?** En 1.056 granos reales que la red no vio, con el análisis completo: 89 % con la clase correcta y 94,9 % al separar sano de defecto. Los errores más comunes: confundir dañado con quebrado. **Hay que decir el límite:** son granos reales en bandejas de montaje, no fotos de teléfono en un acopio.
 

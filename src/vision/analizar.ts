@@ -14,6 +14,17 @@ export const VERSION_MODELO = 'reglas-0.1';
 // Umbrales. Se ajustan con fotos de granos reales.
 export const AJUSTES = {
   ladoMax: 1400, // la foto se reduce a este lado máximo antes de analizar: cada grano queda de unos 45 píxeles
+  // Reglas por dentro del grano (fracción de sus píxeles). Ajustadas a ojo con fotos de aspecto real.
+  reglas: {
+    verde: 0.45, // parte del grano más verde que el grano sano
+    danadoBrillo: 0.72, // brillo del grano respecto del sano
+    danadoMuyOscuro: 0.1, // parte del grano muy oscura
+    danadoOscuro: 0.3, // parte del grano oscura
+    danadoMancha: 0.25, // parte del grano morada o marrón
+    quebradoAmarillo: 0.3, // parte del grano con amarillo intenso: el interior a la vista
+    impurezaGris: 0.6, // parte del objeto sin color
+    marcaContraste: 0.35, // variación de brillo a partir de la cual algo sin color es la marca de escala, no una piedra
+  },
   defectoCreible: 0.5, // si un método marca con defecto a más de esta fracción de la muestra, no se le cree en esa foto
   pisoSano: 0.25, // probabilidad mínima de «sano» para dar un grano por sano (en la prueba: 89 % de aciertos)
   modeloFirme: 0.6, // por debajo de esta seguridad del clasificador, el grano queda como dudoso (en la prueba, sobre 0,6 acierta el 91 %)
@@ -291,7 +302,7 @@ export function analizarPixeles(data: ArrayLike<number>, w: number, h: number, m
     // Las reglas miran el grano entero. Una mancha, una grieta o la piel pelada no cambian su color
     // promedio: para eso está el clasificador, que mira el grano por dentro.
     let p: number[] | null = null;
-    if ((modelo || recortes) && c.area >= 60) {
+    if (c.area >= 60) {
       const rgb = new Uint8Array(ancho * alto * 3);
       const mascara = new Uint8Array(ancho * alto);
       let dentro = 0;
@@ -311,6 +322,21 @@ export function analizarPixeles(data: ArrayLike<number>, w: number, h: number, m
         const entrada = entradaCompleta(rgb, mascara, ancho, alto, refRgb);
         if (recortes) recortes.push({ x: c.sx / c.area / w, y: c.sy / c.area / h, entrada });
         if (modelo) p = probDesdeEntrada(modelo, entrada);
+        // Reglas que miran el grano por dentro, con los rasgos medidos respecto del grano sano de la foto:
+        // qué parte está oscura, manchada, verde o con el interior amarillo a la vista.
+        const ras = entrada.subarray(entrada.length - 16);
+        const [brilloRel, , , , oscuro, muyOscuro, verde, morado, marron, , , , , , amarillo, gris] = ras;
+        const R = A.reglas;
+        // La marca de escala impresa mezcla blanco y negro: sin color y con mucho contraste. No se cuenta.
+        if (gris > R.impurezaGris && ras[3] > R.marcaContraste) continue;
+        if (k === 1 && alargado > A.impurezaAlargado) { clase = 'impureza'; confianza = 0.8; }
+        else if (gris > R.impurezaGris) { clase = 'impureza'; confianza = 0.7; }
+        else if (verde > R.verde) { clase = 'verde'; confianza = verde > R.verde + 0.15 ? 0.85 : 0.6; }
+        else if (brilloRel < R.danadoBrillo || muyOscuro > R.danadoMuyOscuro || oscuro > R.danadoOscuro || morado + marron > R.danadoMancha) {
+          clase = 'danado';
+          confianza = brilloRel < R.danadoBrillo - 0.08 || muyOscuro > R.danadoMuyOscuro * 2 ? 0.85 : 0.6;
+        } else if (k === 1 && (relArea < A.quebradoArea || amarillo > R.quebradoAmarillo)) { clase = 'quebrado'; confianza = 0.65; }
+        else { clase = 'sano'; confianza = k > 1 ? 0.6 : 0.85; }
       }
     }
     juicios.push({ c, k, clase, confianza, p });
