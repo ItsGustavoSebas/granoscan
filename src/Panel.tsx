@@ -257,6 +257,9 @@ export default function Panel({ perfil }: { perfil: Perfil }) {
               Tabla de descuentos
             </a>
           )}
+          <a className="boton sec chico" href="#/evaluacion">
+            Evaluación de la IA
+          </a>
           <button className="boton sec chico" onClick={() => exportarCsv(filas)} disabled={!filas.length}>
             Exportar a Excel (CSV)
           </button>
