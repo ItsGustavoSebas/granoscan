@@ -14,7 +14,9 @@ export const AJUSTES = {
   saturacionFondo: 0.2, // la bandeja debe tener al menos esta saturación
   brilloMinimo: 0.13, // por debajo de esto es sombra y cuenta como fondo
   ruido: 0.1, // manchas menores a esta fracción del grano mediano se ignoran
-  pegados: 1.7, // área mayor a N veces la mediana = varios granos juntos
+  pegados: 1.4, // área mayor a N veces la mediana = varios granos juntos
+  separacionCentros: 1.15, // distancia mínima entre centros de granos pegados, en radios del grano mediano
+  profundidadCentro: 0.5, // qué tan adentro debe estar un centro, en radios del grano mediano
   quebradoArea: 0.62, // área menor a esta fracción de la mediana = quebrado
   quebradoRelleno: 0.56, // qué parte de su rectángulo ocupa; un grano entero ronda 0,78
   danadoBrillo: 0.64, // brillo menor a esta fracción del brillo mediano = dañado
@@ -98,48 +100,116 @@ export function analizarPixeles(data: ArrayLike<number>, w: number, h: number): 
   };
   masc = paso(paso(masc, true), false);
 
-  // 3. Componentes conectados.
+  // 3. Componentes conectados. Se guarda la lista de píxeles de cada uno.
   interface Comp {
     area: number; sx: number; sy: number; sr: number; sg: number; sb: number;
     x0: number; x1: number; y0: number; y1: number; borde: boolean;
+    ini: number; fin: number; partido: boolean;
   }
+  const nuevoComp = (): Comp => ({
+    area: 0, sx: 0, sy: 0, sr: 0, sg: 0, sb: 0, x0: w, x1: 0, y0: h, y1: 0, borde: false, ini: 0, fin: 0, partido: false,
+  });
+  const sumar = (c: Comp, i: number) => {
+    const x = i % w;
+    const y = (i - x) / w;
+    c.area++; c.sx += x; c.sy += y;
+    c.sr += data[i * 4]; c.sg += data[i * 4 + 1]; c.sb += data[i * 4 + 2];
+    if (x < c.x0) c.x0 = x;
+    if (x > c.x1) c.x1 = x;
+    if (y < c.y0) c.y0 = y;
+    if (y > c.y1) c.y1 = y;
+    if (x <= 1 || y <= 1 || x >= w - 2 || y >= h - 2) c.borde = true;
+  };
   const visto = new Uint8Array(n);
-  const pila = new Int32Array(n);
+  const pixeles = new Int32Array(n); // píxeles de todos los componentes, uno tras otro
+  let usados = 0;
   const comps: Comp[] = [];
   for (let ini = 0; ini < n; ini++) {
     if (!masc[ini] || visto[ini]) continue;
-    const c: Comp = { area: 0, sx: 0, sy: 0, sr: 0, sg: 0, sb: 0, x0: w, x1: 0, y0: h, y1: 0, borde: false };
-    let tope = 0;
-    pila[tope++] = ini;
+    const c = nuevoComp();
+    c.ini = usados;
+    pixeles[usados++] = ini;
     visto[ini] = 1;
-    while (tope > 0) {
-      const i = pila[--tope];
+    for (let p = c.ini; p < usados; p++) {
+      const i = pixeles[p];
       const x = i % w;
-      const y = (i - x) / w;
-      c.area++; c.sx += x; c.sy += y;
-      c.sr += data[i * 4]; c.sg += data[i * 4 + 1]; c.sb += data[i * 4 + 2];
-      if (x < c.x0) c.x0 = x;
-      if (x > c.x1) c.x1 = x;
-      if (y < c.y0) c.y0 = y;
-      if (y > c.y1) c.y1 = y;
-      if (x <= 1 || y <= 1 || x >= w - 2 || y >= h - 2) c.borde = true;
-      if (x > 0 && masc[i - 1] && !visto[i - 1]) { visto[i - 1] = 1; pila[tope++] = i - 1; }
-      if (x < w - 1 && masc[i + 1] && !visto[i + 1]) { visto[i + 1] = 1; pila[tope++] = i + 1; }
-      if (y > 0 && masc[i - w] && !visto[i - w]) { visto[i - w] = 1; pila[tope++] = i - w; }
-      if (y < h - 1 && masc[i + w] && !visto[i + w]) { visto[i + w] = 1; pila[tope++] = i + w; }
+      sumar(c, i);
+      if (x > 0 && masc[i - 1] && !visto[i - 1]) { visto[i - 1] = 1; pixeles[usados++] = i - 1; }
+      if (x < w - 1 && masc[i + 1] && !visto[i + 1]) { visto[i + 1] = 1; pixeles[usados++] = i + 1; }
+      if (i >= w && masc[i - w] && !visto[i - w]) { visto[i - w] = 1; pixeles[usados++] = i - w; }
+      if (i < n - w && masc[i + w] && !visto[i + w]) { visto[i + w] = 1; pixeles[usados++] = i + w; }
     }
+    c.fin = usados;
     comps.push(c);
   }
 
-  // 4. Tamaño y brillo de referencia: el grano mediano.
+  // 4. Tamaño de referencia: el grano mediano.
   const minimoAbs = Math.max(12, n * 0.00004);
   const candidatos = comps.filter((c) => c.area >= minimoAbs && !c.borde);
   const areaMed = mediana(candidatos.map((c) => c.area));
-  const validos = candidatos.filter((c) => c.area >= areaMed * A.ruido && c.area < areaMed * 12);
+  let validos = candidatos.filter((c) => c.area >= areaMed * A.ruido && c.area < areaMed * 40);
   // También entran los que tocan el borde si tienen tamaño de grano (no el borde de la mesa).
   for (const c of comps) {
     if (c.borde && c.area >= areaMed * 0.4 && c.area < areaMed * 3) validos.push(c);
   }
+
+  // 4b. Granos pegados: se parten buscando el centro de cada uno.
+  // La distancia al borde es máxima en el centro de cada grano; cada píxel se asigna al centro más cercano.
+  if (validos.some((c) => c.area > areaMed * A.pegados)) {
+    const dist = new Float32Array(n);
+    for (let i = 0; i < n; i++) dist[i] = masc[i] ? 1e6 : 0;
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const i = y * w + x;
+        if (!dist[i]) continue;
+        dist[i] = Math.min(dist[i], dist[i - 1] + 1, dist[i - w] + 1, dist[i - w - 1] + 1.4, dist[i - w + 1] + 1.4);
+      }
+    }
+    for (let y = h - 2; y > 0; y--) {
+      for (let x = w - 2; x > 0; x--) {
+        const i = y * w + x;
+        if (!dist[i]) continue;
+        dist[i] = Math.min(dist[i], dist[i + 1] + 1, dist[i + w] + 1, dist[i + w + 1] + 1.4, dist[i + w - 1] + 1.4);
+      }
+    }
+    const radioMed = Math.sqrt(areaMed / Math.PI);
+    const separacion2 = (radioMed * A.separacionCentros) ** 2;
+    const partidos: Comp[] = [];
+    for (const c of validos) {
+      if (c.area <= areaMed * A.pegados) { partidos.push(c); continue; }
+      const idx = Array.from(pixeles.subarray(c.ini, c.fin)).sort((p, q) => dist[q] - dist[p]);
+      const centros: number[] = [];
+      for (const i of idx) {
+        if (dist[i] < radioMed * A.profundidadCentro) break;
+        const x = i % w, y = (i - x) / w;
+        let lejos = true;
+        for (const ce of centros) {
+          const cx = ce % w, cy = (ce - cx) / w;
+          if ((cx - x) ** 2 + (cy - y) ** 2 < separacion2) { lejos = false; break; }
+        }
+        if (lejos) centros.push(i);
+      }
+      if (centros.length < 2) { partidos.push(c); continue; }
+      const partes = centros.map(() => nuevoComp());
+      const cxs = centros.map((ce) => ce % w);
+      const cys = centros.map((ce) => Math.floor(ce / w));
+      for (const i of idx) {
+        const x = i % w, y = (i - x) / w;
+        let mejor = 0, dMejor = Infinity;
+        for (let k = 0; k < centros.length; k++) {
+          const d = (cxs[k] - x) ** 2 + (cys[k] - y) ** 2;
+          if (d < dMejor) { dMejor = d; mejor = k; }
+        }
+        sumar(partes[mejor], i);
+      }
+      for (const parte of partes) {
+        parte.partido = true;
+        if (parte.area >= areaMed * A.ruido) partidos.push(parte);
+      }
+    }
+    validos = partidos;
+  }
+
   const brilloMed = mediana(
     validos
       .filter((c) => c.area > areaMed * 0.7 && c.area < areaMed * 1.4)
@@ -175,7 +245,7 @@ export function analizarPixeles(data: ArrayLike<number>, w: number, h: number): 
     } else if (relBrillo < A.danadoBrillo) {
       clase = 'danado';
       if (cerca(relBrillo, A.danadoBrillo, 0.06)) confianza = 0.55;
-    } else if (k === 1 && (relArea < A.quebradoArea || relleno < A.quebradoRelleno)) {
+    } else if (k === 1 && (relArea < A.quebradoArea || (!c.partido && relleno < A.quebradoRelleno))) {
       clase = 'quebrado';
       if (cerca(relArea, A.quebradoArea, 0.07)) confianza = 0.55;
     } else {
@@ -184,6 +254,7 @@ export function analizarPixeles(data: ArrayLike<number>, w: number, h: number): 
       }
     }
     if (k > 1) confianza = Math.min(confianza, 0.6);
+    if (c.partido) confianza = Math.min(confianza, 0.8);
     if (confianza < 0.7) dudosos += k;
 
     conteo[clase] += k;

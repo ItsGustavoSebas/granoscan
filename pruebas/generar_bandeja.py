@@ -33,9 +33,24 @@ for fila in range(9):
 luz = Image.linear_gradient("L").resize((W, H)).rotate(35).point(lambda v: 150 + v * 0.4)
 img = Image.composite(img, Image.new("RGB", (W, H), (0, 0, 0)), luz).filter(ImageFilter.GaussianBlur(0.8))
 
+# Con --pegados se agregan pares y tríos de granos sanos que se tocan.
+extra = 0
+if "--pegados" in sys.argv:
+    random.seed(5)
+    d2 = ImageDraw.Draw(img)
+    for j in range(8):
+        cx, cy = 150 + j * 95, 668 - 0
+        cuantos = 2 if j % 2 == 0 else 3
+        for m in range(cuantos):
+            x = cx + m * 27 - 20; y = 646 + (m % 2) * 5
+            d2.ellipse((x - 16, y - 11, x + 16, y + 11), fill=(220, 186, 118))
+            extra += 1
+    img = img.filter(ImageFilter.GaussianBlur(0.5))
+
 salida = sys.argv[1]
 img.save(salida)
 open(salida.replace(".png", ".rgba"), "wb").write(img.convert("RGBA").tobytes())
 esperado = {c: clases.count(c) for c in set(clases)}
+esperado["sano"] += extra
 json.dump({"w": W, "h": H, "esperado": esperado}, open(salida.replace(".png", ".json"), "w"))
 print(esperado)

@@ -5,6 +5,7 @@ import { supabase } from './supabase';
 import type { Perfil } from './tipos';
 import Recibidor from './Recibidor';
 import Panel from './Panel';
+import Historial from './Historial';
 import BoletaPublica from './BoletaPublica';
 import './estilos.css';
 
@@ -105,6 +106,7 @@ function App() {
       </div>
     );
   else if (ruta === '/panel') contenido = <Panel />;
+  else if (ruta === '/historial') contenido = <Historial />;
   else contenido = <Recibidor perfil={perfil} />;
 
   return (
@@ -118,6 +120,9 @@ function App() {
           <nav>
             <a href="#/" className={ruta === '/' ? 'activo' : ''}>
               Recepción
+            </a>
+            <a href="#/historial" className={ruta === '/historial' ? 'activo' : ''}>
+              Historial
             </a>
             <a href="#/panel" className={ruta === '/panel' ? 'activo' : ''}>
               Panel

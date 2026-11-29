@@ -3,7 +3,7 @@ import { supabase } from './supabase';
 import { num } from './descuento';
 import { enlaceBoleta } from './componentes';
 
-interface Fila {
+export interface Fila {
   id: string;
   numero: number | null;
   placa: string | null;
@@ -16,7 +16,7 @@ interface Fila {
   resultados: { clase: string; porcentaje: number }[];
 }
 
-const fuera = (f: Fila) => {
+export const fuera = (f: Fila) => {
   const sano = f.resultados.find((r) => r.clase === 'sano');
   return sano ? 100 - Number(sano.porcentaje) : null;
 };
@@ -40,21 +40,50 @@ function agrupar(filas: Fila[], clave: (f: Fila) => string) {
     .sort((a, b) => b.camiones - a.camiones);
 }
 
+export async function cargarRecepciones(): Promise<{ filas: Fila[]; error: string }> {
+  if (!supabase) return { filas: [], error: 'Falta la conexión con Supabase.' };
+  const { data, error } = await supabase
+    .from('recepciones')
+    .select('id, numero, placa, productor_texto, descuento_total, peso_bruto_t, capturada_en, codigo_publico, usuarios(nombre), resultados(clase, porcentaje)')
+    .eq('estado', 'confirmada')
+    .order('capturada_en', { ascending: false })
+    .limit(300);
+  if (error) return { filas: [], error: 'No se pudieron cargar las recepciones: ' + error.message };
+  return { filas: (data ?? []) as unknown as Fila[], error: '' };
+}
+
+// Descarga las recepciones como CSV, para abrirlas en Excel.
+export function exportarCsv(filas: Fila[]) {
+  const celda = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lineas = [
+    ['numero', 'fecha', 'placa', 'productor', 'recibidor', 'peso_bruto_t', 'fuera_de_calidad', 'descuento', 'sano', 'quebrado', 'danado', 'verde', 'impureza'].join(';'),
+    ...filas.map((f) => {
+      const p = (c: string) => String(f.resultados.find((r) => r.clase === c)?.porcentaje ?? '').replace('.', ',');
+      const fc = fuera(f);
+      return [
+        f.numero, new Date(f.capturada_en).toLocaleString('es-BO'), f.placa, f.productor_texto, f.usuarios?.nombre,
+        String(f.peso_bruto_t ?? '').replace('.', ','), fc != null ? fc.toFixed(1).replace('.', ',') : '',
+        String(f.descuento_total ?? '').replace('.', ','), p('sano'), p('quebrado'), p('danado'), p('verde'), p('impureza'),
+      ].map(celda).join(';');
+    }),
+  ];
+  const url = URL.createObjectURL(new Blob(['\ufeff' + lineas.join('\n')], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `recepciones-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
 export default function Panel() {
   const [filas, setFilas] = useState<Fila[]>([]);
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(true);
 
   async function cargar() {
-    if (!supabase) return;
-    const { data, error } = await supabase
-      .from('recepciones')
-      .select('id, numero, placa, productor_texto, descuento_total, peso_bruto_t, capturada_en, codigo_publico, usuarios(nombre), resultados(clase, porcentaje)')
-      .eq('estado', 'confirmada')
-      .order('capturada_en', { ascending: false })
-      .limit(200);
-    if (error) setError('No se pudieron cargar las recepciones: ' + error.message);
-    else setFilas((data ?? []) as unknown as Fila[]);
+    const r = await cargarRecepciones();
+    setError(r.error);
+    if (!r.error) setFilas(r.filas);
     setCargando(false);
   }
 
@@ -107,6 +136,11 @@ export default function Panel() {
       </div>
 
       <h3>Recepciones</h3>
+      <div>
+        <button className="boton sec chico" onClick={() => exportarCsv(filas)} disabled={!filas.length}>
+          Exportar a Excel (CSV)
+        </button>
+      </div>
       <div className="tarjeta tabla">
         <table>
           <thead>

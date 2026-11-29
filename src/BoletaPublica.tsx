@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from './supabase';
-import { Barras, Boleta, FotoMarcada, Leyenda, type DatosBoleta } from './componentes';
+import { Barras, Boleta, BotonPdf, CodigoQR, enlaceBoleta, FotoMarcada, Leyenda, type DatosBoleta } from './componentes';
 import type { Clase, Grano } from './tipos';
 
 // Página a la que lleva el QR. No necesita cuenta.
@@ -57,6 +57,14 @@ export default function BoletaPublica({ codigo }: { codigo: string }) {
             <FotoMarcada key={f.url} url={f.url} granos={f.granos} />
           ))}
           {fotos.length > 0 && <Leyenda />}
+          <div className="tarjeta qrfila">
+            <CodigoQR texto={enlaceBoleta(codigo)} />
+            <div>
+              <b>Código de esta boleta</b>
+              <p className="tenue">Quien lo escanee verá esta misma página.</p>
+            </div>
+          </div>
+          <BotonPdf d={datos} codigo={codigo} />
         </>
       )}
     </div>

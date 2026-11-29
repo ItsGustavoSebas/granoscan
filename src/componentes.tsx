@@ -126,6 +126,31 @@ function Fila({ a, b }: { a: string; b: string }) {
   );
 }
 
+// Botón que descarga la boleta en PDF, con el QR y la foto que está en pantalla.
+export function BotonPdf({ d, codigo }: { d: DatosBoleta; codigo: string | null }) {
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState('');
+  async function descargar() {
+    setOcupado(true);
+    setError('');
+    try {
+      const { exportarPdf } = await import('./pdf');
+      await exportarPdf(d, codigo ? enlaceBoleta(codigo) : null, document.querySelector<HTMLCanvasElement>('canvas.foto'));
+    } catch {
+      setError('No se pudo generar el PDF. Vuelve a intentar.');
+    }
+    setOcupado(false);
+  }
+  return (
+    <>
+      {error && <p className="error">{error}</p>}
+      <button className="boton sec" onClick={descargar} disabled={ocupado}>
+        {ocupado ? 'Generando PDF…' : 'Descargar PDF'}
+      </button>
+    </>
+  );
+}
+
 export function enlaceBoleta(codigo: string) {
   return `${location.origin}${location.pathname}#/b/${codigo}`;
 }

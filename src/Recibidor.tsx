@@ -3,7 +3,7 @@ import { supabase } from './supabase';
 import { analizarImagen } from './vision/analizar';
 import { calcularDescuento, num, REGLAS_EJEMPLO } from './descuento';
 import { CLASES, type Perfil, type Regla, type Resultado } from './tipos';
-import { Barras, Boleta, CodigoQR, enlaceBoleta, FotoMarcada, Leyenda } from './componentes';
+import { Barras, Boleta, BotonPdf, CodigoQR, enlaceBoleta, FotoMarcada, Leyenda, type DatosBoleta } from './componentes';
 
 type Paso = 'datos' | 'foto' | 'resultado' | 'boleta';
 
@@ -54,6 +54,22 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
     [resultado, humedadN, reglas],
   );
   const neto = pesoN != null && descuento ? Math.round(pesoN * (1 - descuento.total / 100) * 1000) / 1000 : null;
+
+  const datosBoleta: DatosBoleta | null =
+    resultado && descuento
+      ? {
+          numero: guardada?.numero ?? null,
+          placa,
+          productor,
+          capturada_en: capturada,
+          humedad: humedadN,
+          peso_bruto_t: pesoN,
+          peso_neto_t: neto,
+          descuento_total: descuento.total,
+          granos_total: resultado.total,
+          porcentajes: resultado.porcentajes,
+        }
+      : null;
 
   async function alElegirFoto(e: React.ChangeEvent<HTMLInputElement>) {
     const archivo = e.target.files?.[0];
@@ -248,20 +264,7 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
       {paso === 'boleta' && resultado && descuento && (
         <>
           <h2>Boleta de calidad</h2>
-          <Boleta
-            d={{
-              numero: guardada?.numero ?? null,
-              placa,
-              productor,
-              capturada_en: capturada,
-              humedad: humedadN,
-              peso_bruto_t: pesoN,
-              peso_neto_t: neto,
-              descuento_total: descuento.total,
-              granos_total: resultado.total,
-              porcentajes: resultado.porcentajes,
-            }}
-          >
+          <Boleta d={datosBoleta!}>
             {guardada ? (
               <div className="tarjeta qrfila">
                 <CodigoQR texto={enlaceBoleta(guardada.codigo)} />
@@ -275,6 +278,7 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
             )}
           </Boleta>
           <FotoMarcada url={fotoUrl} granos={resultado.granos} />
+          <BotonPdf d={datosBoleta!} codigo={guardada?.codigo ?? null} />
           <button className="boton pri" onClick={nueva}>
             Nueva recepción
           </button>
