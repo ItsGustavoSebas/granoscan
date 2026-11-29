@@ -20,7 +20,6 @@ import { cn } from "@/lib/utils"
 import { INCLUYE } from "@/components/portada/datos"
 import { Celular, Pantalla } from "@/components/portada/pantallas"
 import estilos from "@/components/portada/portada.module.css"
-import { Subrayado } from "@/components/portada/trazos"
 import {
   capaDelFundido,
   useAnterior,
@@ -36,15 +35,14 @@ import {
 const CADA = 3600
 
 /**
- * Lo que antes se hacía a mano en la recepción, cada una con un ícono en un
- * cuadrado redondeado de color, y la pestaña de GranoScan que la reemplaza
+ * Lo que antes se hacía a mano en la recepción, cada una con su ícono en un
+ * cuadrado de hoja, y la pestaña de GranoScan que la reemplaza
  * (`pestana`, el índice en `INCLUYE`). El nombre es la tarea: así la pareja
  * se entiende sola.
  */
 const APPS: {
   icono: LucideIcon
   nombre: string
-  fondo: string
   pestana: number
   avisos?: number
   className: string
@@ -52,42 +50,36 @@ const APPS: {
   {
     icono: Eye,
     nombre: INCLUYE[0].antes,
-    fondo: "linear-gradient(160deg,#6fa8ff,#2b62c9)",
     pestana: 0,
     className: "top-[4%] left-[11%]",
   },
   {
     icono: Wheat,
     nombre: INCLUYE[1].antes,
-    fondo: "linear-gradient(160deg,#e9c27a,#b8862f)",
     pestana: 1,
     className: "top-[40%] left-[2%]",
   },
   {
     icono: Calculator,
     nombre: INCLUYE[2].antes,
-    fondo: "linear-gradient(160deg,#55555a,#2a2a2d)",
     pestana: 2,
     className: "bottom-[6%] left-[11%]",
   },
   {
     icono: NotebookPen,
     nombre: INCLUYE[3].antes,
-    fondo: "linear-gradient(160deg,#ff8a65,#d84a3a)",
     pestana: 3,
     className: "top-[4%] right-[11%]",
   },
   {
     icono: Sheet,
     nombre: INCLUYE[4].antes,
-    fondo: "linear-gradient(160deg,#34b36b,#1d7a46)",
     pestana: 4,
     className: "top-[40%] right-[2%]",
   },
   {
     icono: MessagesSquare,
     nombre: INCLUYE[5].antes,
-    fondo: "linear-gradient(160deg,#8f7bff,#5b4bd6)",
     pestana: 5,
     avisos: 3,
     className: "bottom-[6%] right-[11%]",
@@ -110,8 +102,7 @@ function AppChiquita({ pestana }: { pestana: number }) {
   return (
     <span
       aria-hidden="true"
-      className="flex size-6 shrink-0 items-center justify-center rounded-[7px] text-white lg:hidden"
-      style={{ background: app.fondo }}
+      className="flex size-6 shrink-0 items-center justify-center rounded-[7px] bg-[var(--accion-suave)] text-[var(--accion)] lg:hidden"
     >
       <Icono className="size-3.5" strokeWidth={2.2} />
     </span>
@@ -267,9 +258,8 @@ export function Incluye() {
           )}
         >
           Lo que hoy se hace a ojo,{" "}
-          <span className="relative inline-block whitespace-nowrap">
+          <span className="whitespace-nowrap text-[var(--accion)]">
             queda con foto.
-            <Subrayado className="absolute -bottom-[0.16em] left-0 h-[0.26em] w-full" />
           </span>
         </h2>
         {/* En la PC las nombran sus íconos alrededor del celular. */}
@@ -280,7 +270,7 @@ export function Incluye() {
 
       <div className="js-escenario-incluye relative mx-auto mt-12 flex max-w-[760px] flex-col items-center">
         {APPS.map(
-          ({ icono: Icono, nombre, fondo, pestana, avisos, className }) => (
+          ({ icono: Icono, nombre, pestana, avisos, className }) => (
             <div
               key={nombre}
               className={cn("js-app absolute z-20 hidden lg:block", className)}
@@ -293,21 +283,25 @@ export function Incluye() {
                 className={cn(
                   "group flex flex-col items-center gap-2 rounded-[24px] p-1 transition-[opacity,filter,scale] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]",
                   actual === pestana
-                    ? "scale-115"
-                    : "opacity-55 saturate-50 hover:opacity-90 hover:saturate-100"
+                    ? "scale-110"
+                    : "opacity-70 hover:opacity-100"
                 )}
               >
                 <span
-                  className="relative flex size-[76px] items-center justify-center rounded-[22px] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_18px_34px_-16px_rgb(29_28_26/0.55)]"
-                  style={{ background: fondo }}
+                  className={cn(
+                    "relative flex size-[72px] items-center justify-center rounded-[20px] border transition-colors duration-500",
+                    actual === pestana
+                      ? "border-transparent bg-[var(--accion)] text-[var(--hoja)] shadow-[var(--sombra-cuaderno)]"
+                      : "border-[var(--regla)] bg-[var(--hoja)] text-[var(--accion)]"
+                  )}
                 >
                   <Icono
                     aria-hidden="true"
-                    className="size-9"
-                    strokeWidth={1.9}
+                    className="size-8"
+                    strokeWidth={1.8}
                   />
                   {avisos ? (
-                    <span className="absolute -top-2 -right-2 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-[var(--papel)] bg-[var(--boli)] px-1.5 text-[12px] font-bold">
+                    <span className="absolute -top-2 -right-2 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-[var(--papel)] bg-[var(--senal)] px-1.5 text-[12px] font-bold text-[var(--hoja)]">
                       {avisos}
                     </span>
                   ) : null}
@@ -390,7 +384,7 @@ export function Incluye() {
                     <span
                       key={`${actual}-${fijada}-${adentro}`}
                       className={cn(
-                        "block h-full w-full origin-left bg-[var(--tinta)]",
+                        "block h-full w-full origin-left bg-[var(--accion)]",
                         !fijada &&
                           adentro &&
                           "animate-[pestana-avanza_var(--cada)_linear] motion-reduce:animate-none"

@@ -12,20 +12,20 @@ devuelves cómo se ve y cómo se usa. No escribes código ni editas archivos.
 
 ## Lo que lees primero
 
-- `DESIGN.md`: el cuaderno de recepción —papel cálido, tinta para botones y lo elegido,
-  frambuesa de señal para lo que pide algo, resaltador, letra a mano, Frambu— y sus
+- `DESIGN.md`: el cuaderno de recepción con la paleta «Cosecha» —papel, tinta verde, verde
+  botella para botones y lo elegido, teja para lo que pide algo, trigo, Frambu— y sus
   **tres registros**. Antes de bocetar, decir en cuál va la pantalla:
   - **En escenas** (la landing): se arma con el scroll.
   - **El cuaderno de trabajo** (la app del recibidor, el panel del acopio y toda pantalla
-    nueva): tarjetas con radio y sombra teñida, boletas con sello, notas, titulares con
-    resaltador; **quieta al deslizar**, responde al tocar.
+    nueva): tarjetas con radio y sombra teñida, boletas con sello, titulares con una
+    frase en verde; **quieta al deslizar**, responde al tocar.
   - **El diario** (la boleta pública del QR, los ajustes): reglas de un píxel, sin sombras.
 - `PRODUCT.md`: quién usa la pantalla y en qué condiciones (al sol, con guantes, sin señal).
 - `.agents/rules/ui-styling.md` entero, y `.agents/rules/marca.md` si aparece Frambu.
 - `PRD.md` §6, §7 y §12: el flujo y las pantallas que existen en el producto.
 - `.claude/skills/impeccable/reference/craft-floor.md` y, según el caso, `distill.md`,
   `layout.md` o `clarify.md`.
-- Las piezas que ya existen: `src/components/portada/pantallas.tsx`, `trazos.tsx`,
+- Las piezas que ya existen: `src/components/portada/pantallas.tsx`,
   `portada.module.css`, `src/components/marca/` y las `pieza-*` de
   `src/styles/globals.css`. La pantalla actual, si existe, y las capturas que te pasen.
 

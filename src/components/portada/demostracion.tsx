@@ -65,10 +65,10 @@ export function Demostracion() {
       className="mx-2 scroll-mt-20 overflow-hidden rounded-[28px] bg-[var(--tinta)] px-4 pt-10 pb-12 text-[var(--papel)] md:mx-4 md:rounded-[40px] md:px-8 md:pt-14 lg:pb-16"
     >
       <div className="relative isolate mx-auto flex max-w-[1000px] flex-col items-center gap-10 md:flex-row md:justify-center md:gap-16">
-        {/* El brillo de atrás, en frambuesa suave y quieto. */}
+        {/* El brillo de atrás, en verde suave y quieto. */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-1/2 -z-10 size-[520px] -translate-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(208_33_106/0.22),transparent)] md:left-[30%]"
+          className="pointer-events-none absolute top-1/2 left-1/2 -z-10 size-[520px] -translate-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(143_208_169/0.16),transparent)] md:left-[30%]"
         />
 
         <Celular className="shrink-0 shadow-[0_40px_80px_-40px_rgb(0_0_0/0.8)] ring-1 ring-[var(--papel)]/15">
@@ -85,7 +85,7 @@ export function Demostracion() {
         </Celular>
 
         <div className="w-full max-w-[360px]">
-          <p className="text-[13px] font-semibold tracking-[0.12em] text-[var(--senal-clara)] uppercase">
+          <p className="text-[13px] font-semibold tracking-[0.12em] text-[var(--accion-clara)] uppercase">
             Así funciona
           </p>
           <ol className="mt-4 grid grid-cols-3 gap-2 md:grid-cols-1 md:gap-0">
@@ -121,7 +121,7 @@ export function Demostracion() {
                       <span
                         key={`${actual}-${fijada}`}
                         className={cn(
-                          "block h-full w-full origin-left bg-[var(--senal-clara)]",
+                          "block h-full w-full origin-left bg-[var(--accion-clara)]",
                           !fijada &&
                             "animate-[pestana-avanza_var(--cada)_linear] motion-reduce:animate-none"
                         )}

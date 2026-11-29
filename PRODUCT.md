@@ -39,9 +39,9 @@ Reemplaza la inspección visual, **no** el calado ni la medición de humedad.
 
 ## Brand Personality
 
-Precisa, sobria y cercana. El cuaderno de recepción pasado en limpio: papel, tinta y un
-solo bolígrafo frambuesa, con la letra a mano de quien anota rápido y Frambu como cara
-amable de una herramienta seria. Habla en español neutro boliviano, tratando de «tú», con
+Precisa, sobria y cercana. El cuaderno de recepción pasado en limpio por una empresa:
+papel, tinta verde, el verde botella en lo que se toca y la teja en lo que pide algo, con
+Frambu como cara amable de una herramienta seria. Habla en español neutro boliviano, tratando de «tú», con
 las palabras de un acopio.
 
 ## Anti-references
@@ -60,7 +60,7 @@ las palabras de un acopio.
 3. **Al sol y con guantes**: contraste AA como piso, objetivos de 48 px en la app.
 4. **La verdad antes que el efecto**: nada se dibuja como si existiera si no está en el
    PRD; lo de ejemplo se dice.
-5. **Una sola voz de color**: la frambuesa solo para lo que pide algo.
+5. **Cada color con su trabajo**: verde para lo que se toca, teja solo para lo que pide algo.
 
 ## Accessibility & Inclusion
 

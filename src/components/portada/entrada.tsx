@@ -6,7 +6,6 @@ import type { FrambuVivo as Motor } from "@/components/marca/frambu-motor"
 import { FrambuVivo } from "@/components/marca/frambu-vivo"
 import { ENLACE_PROBAR } from "@/components/portada/datos"
 import estilos from "@/components/portada/portada.module.css"
-import { Subrayado } from "@/components/portada/trazos"
 import { CON_MOVIMIENTO, gsap, useGSAP } from "@/components/portada/gsap"
 
 /**
@@ -79,6 +78,9 @@ export function Entrada() {
       id="entrada"
       className="relative mx-auto max-w-[1280px] px-6 pt-28 pb-10 text-center md:pt-32 md:pb-12"
     >
+      <p className="mb-5 text-[15px] font-medium text-[var(--accion)] md:mb-7 md:text-[16px]">
+        Para acopios, industrias aceiteras y cooperativas
+      </p>
       <h1
         className={cn(
           estilos.titular,
@@ -103,9 +105,8 @@ export function Entrada() {
           </span>
         </span>{" "}
         recepción de soya, medida{" "}
-        <span className="relative inline-block whitespace-nowrap">
+        <span className="whitespace-nowrap text-[var(--accion)]">
           con una foto.
-          <Subrayado className="absolute -bottom-[0.16em] left-0 h-[0.26em] w-full" />
         </span>
       </h1>
       <p className="mx-auto mt-5 max-w-[40ch] text-[17px] leading-relaxed text-[var(--tinta)]/70 md:mt-7 md:text-[18px]">
@@ -113,7 +114,7 @@ export function Entrada() {
         quebrado, dañado, verde y la impureza. Con el descuento, la boleta y su
         respaldo.
       </p>
-      <div className="mt-7 flex justify-center md:mt-9">
+      <div className="mt-7 flex flex-wrap items-center justify-center gap-x-7 gap-y-1 md:mt-9">
         <a
           href={ENLACE_PROBAR}
           className={estilos.boton}
@@ -122,6 +123,9 @@ export function Entrada() {
         >
           Pedir una demo
           <ArrowUpRight aria-hidden="true" className="size-4" />
+        </a>
+        <a href="#como-funciona" className={estilos.enlace}>
+          Ver cómo funciona
         </a>
       </div>
     </section>

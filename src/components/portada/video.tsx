@@ -85,7 +85,7 @@ export function Video({ fuentes }: { fuentes: NonNullable<typeof VIDEO> }) {
       ctx.globalCompositeOperation = "source-over"
       ctx.drawImage(v, 0, 0, lienzo.width, lienzo.height)
       ctx.globalCompositeOperation = "multiply"
-      ctx.fillStyle = "#e0407f"
+      ctx.fillStyle = "#3d9a6a"
       ctx.fillRect(0, 0, lienzo.width, lienzo.height)
     }
     copiar()
@@ -102,7 +102,7 @@ export function Video({ fuentes }: { fuentes: NonNullable<typeof VIDEO> }) {
         {/* El brillo, suave: rosa quieto de base y, mientras corre, el del video. */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -inset-8 -z-10 rounded-[60px] bg-[radial-gradient(closest-side,rgb(208_33_106/0.18),transparent)] md:-inset-12"
+          className="pointer-events-none absolute -inset-8 -z-10 rounded-[60px] bg-[radial-gradient(closest-side,rgb(143_208_169/0.14),transparent)] md:-inset-12"
         />
         <canvas
           ref={ambiente}

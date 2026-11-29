@@ -5,8 +5,8 @@ import { cn } from "@/lib/utils"
 import { Logo } from "@/components/marca/logo"
 import { FrambuVivo } from "@/components/marca/frambu-vivo"
 import { CONTACTO, PREGUNTAS } from "@/components/portada/datos"
+import { prepararTrazos } from "@/components/portada/trazos"
 import estilos from "@/components/portada/portada.module.css"
-import { prepararTrazos, Subrayado } from "@/components/portada/trazos"
 import { CON_MOVIMIENTO, gsap, useGSAP } from "@/components/portada/gsap"
 
 /**
@@ -101,7 +101,7 @@ export function Preguntas() {
             >
               <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-[18px] font-semibold">
                 {pregunta.p}
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-[var(--regla)] transition-[transform,background-color,color] duration-300 group-open:rotate-45 group-open:bg-[var(--boli)] group-open:text-white">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-[var(--regla)] transition-[transform,background-color,color] duration-300 group-open:rotate-45 group-open:border-transparent group-open:bg-[var(--accion)] group-open:text-[var(--hoja)]">
                   <Plus aria-hidden="true" className="size-4" />
                 </span>
               </summary>
@@ -123,11 +123,11 @@ export function Cierre() {
   return (
     <footer ref={raiz} id="contacto" className="scroll-mt-20">
       {/* El cierre, en la misma tinta de la franja de arriba: la página termina
-          como la abre. Frambu y el subrayado en frambuesa resaltan sobre lo oscuro. */}
+          como la abre. Frambu y la frase en verde claro resaltan sobre lo oscuro. */}
       <div className="mx-2 flex flex-col items-center rounded-[28px] bg-[var(--tinta)] px-6 pt-14 pb-16 text-center text-[var(--papel)] md:mx-4 md:rounded-[40px] lg:pt-16 lg:pb-20">
         <FrambuVivo
           lado={150}
-          tinta="#fdfcf9"
+          tinta="#fcfdfb"
           clave="cierre"
           alListo={(m) => m.pedir("corazon", { sinFin: true })}
         />
@@ -140,12 +140,8 @@ export function Cierre() {
           <span className="block text-balance">Cada camión, con su foto.</span>
           <span>
             Cada descuento,{" "}
-            <span className="relative inline-block whitespace-nowrap">
+            <span className="whitespace-nowrap text-[var(--accion-clara)]">
               con respaldo.
-              <Subrayado
-                grosor={3}
-                className="absolute -bottom-[0.12em] left-0 h-[0.24em] w-full"
-              />
             </span>
           </span>
         </h2>
@@ -155,7 +151,7 @@ export function Cierre() {
               href={CONTACTO.href}
               className={cn(
                 estilos.boton,
-                "min-h-14 !bg-[var(--hoja)] px-8 text-base !text-[var(--tinta)] hover:!bg-white"
+                "min-h-14 !bg-[var(--hoja)] px-8 text-base !text-[var(--tinta)] hover:!bg-[var(--accion-suave)]"
               )}
             >
               {CONTACTO.texto}

@@ -21,14 +21,15 @@ landing lo dice al pie.
 THESIS: Frambu vivo adentro del titular y una frase corta: tu recepción de soya, medida
 con una foto. Lo demuestra el celular con las pantallas del prototipo, no adjetivos.
 
-OWN-WORLD: El de Venduo, heredado tal cual (`DESIGN.md`). Papel cálido, tinta, la
-frambuesa para lo que pide algo y el resaltador bajo una frase. Titulares en Archivo con
-eje de ancho, texto en Geist, notas en Kalam. Sombras teñidas de tinta. Frambu es el
+OWN-WORLD: La paleta «Cosecha» (`DESIGN.md`). Papel apenas verdoso, tinta verde, el
+verde botella en los botones y en una frase por titular, la teja solo para lo que pide
+algo. Titulares en Archivo con eje de ancho, texto en Geist. Sin trazos ni notas a mano.
+Sombras teñidas de tinta. Frambu es el
 protagonista, quieto primero y vivo después. Sin etiquetas en mayúsculas sobre los
-titulares. El cierre va en tinta, no en frambuesa plena.
+titulares. El cierre va en tinta verde, no en verde pleno.
 
 ORDER: Entrada → Cómo funciona (escena oscura: foto, conteo, boleta) → Por qué (el mismo
-criterio en todos los turnos: polaroid, boleta con sello, dudas que se tachan) → Qué
+criterio en todos los turnos: foto de la muestra y boleta con sello) → Qué
 incluye (seis pestañas alrededor del celular) → Preguntas → Cierre en franja oscura.
 
 FIRST VIEWPORT: Barra con el logo, las anclas desde `lg` y "Pedir una demo". El titular

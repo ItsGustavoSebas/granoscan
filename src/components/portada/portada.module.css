@@ -1,17 +1,11 @@
 /*
- * La landing: el cuaderno de recepción pasado en limpio.
- * Papel, tinta y un bolígrafo frambuesa; muy de vez en cuando, resaltador.
- *
- * El papel, la tinta, la frambuesa y el resaltador son los de todo GranoScan (`src/styles/globals.css`); acá
- * solo se suman los que usa la portada sola.
+ * La landing. Papel, tinta verde y el verde botella para lo que se toca;
+ * muy de vez en cuando, el trigo de resaltar. Los valores son los de todo
+ * GranoScan (`src/styles/globals.css`).
  */
 
 .portada {
-  --hoja: #fdfcf9;
-  --boli: var(--senal);
-  --boli-suave: #fce4ee;
-  --boli-claro: #ff7aa8;
-  --regla: rgb(29 28 26 / 0.12);
+  --boli: var(--accion);
 
   position: relative;
   min-height: 100svh;
@@ -47,7 +41,7 @@
 
 .mano {
   font-family: var(--fuente-mano), "Comic Sans MS", cursive;
-  color: var(--boli);
+  color: var(--tinta);
   line-height: 1.25;
 }
 
@@ -72,10 +66,10 @@
 
 .panel {
   border: 1px solid var(--regla);
-  background: #ffffff;
+  background: var(--hoja);
   box-shadow:
-    0 1px 2px rgb(29 28 26 / 0.05),
-    0 20px 50px -24px rgb(29 28 26 / 0.25);
+    0 1px 2px rgb(20 35 27 / 0.05),
+    0 20px 50px -24px rgb(20 35 27 / 0.25);
 }
 
 .boton {
@@ -84,9 +78,9 @@
   align-items: center;
   gap: 0.6rem;
   border-radius: 9999px;
-  background: var(--tinta);
+  background: var(--accion);
   padding: 0 1.6rem;
-  color: var(--papel);
+  color: var(--hoja);
   font-weight: 600;
   font-size: 15.5px;
   transition:
@@ -96,13 +90,12 @@
 }
 
 .boton:hover {
-  background: var(--boli);
-  transform: translateY(-1px);
-  box-shadow: 0 12px 30px -12px color-mix(in srgb, var(--boli) 60%, transparent);
+  background: var(--accion-alta);
+  box-shadow: 0 10px 24px -14px color-mix(in srgb, var(--accion) 70%, transparent);
 }
 
 .boton:active {
-  transform: translateY(0) scale(0.985);
+  transform: scale(0.985);
 }
 
 
@@ -114,7 +107,7 @@
   font-weight: 500;
   font-size: 15.5px;
   text-decoration: underline;
-  text-decoration-color: rgb(29 28 26 / 0.3);
+  text-decoration-color: rgb(20 35 27 / 0.3);
   text-underline-offset: 0.3em;
   transition: text-decoration-color 200ms ease;
 }
@@ -132,6 +125,6 @@
 }
 
 .producto {
-  filter: drop-shadow(0 22px 26px rgb(29 28 26 / 0.22))
-    drop-shadow(0 4px 6px rgb(29 28 26 / 0.12));
+  filter: drop-shadow(0 22px 26px rgb(20 35 27 / 0.22))
+    drop-shadow(0 4px 6px rgb(20 35 27 / 0.12));
 }

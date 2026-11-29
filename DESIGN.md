@@ -1,19 +1,20 @@
 ---
 name: GranoScan
-description: El cuaderno de recepción pasado en limpio sobre papel impreso, con un solo color de señal que manda cuando aparece. En escenas en la landing, quieto en las pantallas de trabajo y sobrio, como un formulario impreso, en la boleta pública. Es el sistema visual de Venduo, heredado tal cual.
+description: El cuaderno de recepción pasado en limpio, con la sobriedad de una herramienta de empresa. Papel apenas verdoso, tinta verde casi negra, el verde botella para lo que se toca y la teja para lo que pide algo. Paleta «Cosecha» (29-nov-2026); la estructura viene de Venduo.
 colors:
-  papel: "#f7f5f0"
-  tinta: "#1d1c1a"
-  senal: "#d0216a"
-  senal-alta: "#b01a59"
-  accion: "#1d1c1a"
-  accion-alta: "#3b3936"
-  plata: "#b8bcc0"
-  blanco: "#ffffff"
-  hoja: "#fdfcf9"
-  frambuesa-suave: "#fce4ee"
-  frambuesa-clara: "#ff7aa8"
-  resaltador: "#fff1a6"
+  papel: "#f3f6f2"
+  tinta: "#14231b"
+  hoja: "#fcfdfb"
+  accion: "#0f6b3f"
+  accion-alta: "#0b5532"
+  accion-suave: "#e0eee5"
+  accion-clara: "#8fd0a9"
+  senal: "#a94e1c"
+  senal-alta: "#8a3e14"
+  senal-suave: "#f6e5da"
+  senal-clara: "#eb9a68"
+  resaltador: "#f1e3b8"
+  plata: "#b4c0b8"
   grano-sano: "#dcb873"
   grano-quebrado: "#ffb020"
   grano-danado: "#ff4d4d"
@@ -89,13 +90,13 @@ spacing:
   section: "56px / 80px"
 components:
   boton-principal:
-    backgroundColor: "{colors.tinta}"
-    textColor: "{colors.papel}"
+    backgroundColor: "{colors.accion}"
+    textColor: "{colors.hoja}"
     rounded: "{rounded.full}"
     minHeight: "52px"
     padding: "0 26px"
   boton-principal-hover:
-    backgroundColor: "{colors.senal}"
+    backgroundColor: "{colors.accion-alta}"
   boton-secundario:
     backgroundColor: "transparent"
     textColor: "{colors.tinta}"
@@ -103,9 +104,9 @@ components:
     rounded: "{rounded.full}"
   tarjeta:
     backgroundColor: "{colors.hoja}"
-    border: "1px solid rgb(29 28 26 / 0.12)"
+    border: "1px solid rgb(20 35 27 / 0.12)"
     rounded: "{rounded.tarjeta}"
-    shadow: "0 1px 2px rgb(29 28 26 / 0.05), 0 22px 44px -26px rgb(29 28 26 / 0.38)"
+    shadow: "0 1px 2px rgb(20 35 27 / 0.05), 0 22px 44px -26px rgb(20 35 27 / 0.38)"
   sello:
     border: "2.5px solid currentColor"
     rounded: "6px"
@@ -115,25 +116,25 @@ components:
 
 # Design System: GranoScan
 
-> **De dónde sale.** Este sistema es el de Venduo, copiado tal cual el 29-nov-2026: la
-> misma paleta, las mismas letras, los mismos trazos a mano, la misma mascota (Frambu) y
-> el mismo movimiento. Lo que cambia es el oficio: donde Venduo era el cuaderno de quien
-> vende, GranoScan es **el cuaderno de quien recibe el grano**. Si una regla de acá
-> choca con lo que se ve en `src/components/portada/`, gana lo construido y se corrige
-> este documento.
+> **De dónde sale.** La estructura —registros, letras, piezas y movimiento— viene de
+> Venduo. El 29-nov-2026 se cambió la paleta por la **«Cosecha»** (verde botella y teja)
+> y se quitaron los trazos rosas a mano: GranoScan le habla a una empresa (acopio,
+> industria aceitera, cooperativa), no a un público joven. Frambu sigue, en verde y de
+> forma provisoria: se va a rediseñar y a renombrar. Si una regla de acá choca con lo que
+> se ve en `src/components/portada/`, gana lo construido y se corrige este documento.
 
 ## Overview
 
 **Creative North Star: "El cuaderno de recepción pasado en limpio"**
 
-GranoScan se ve como la libreta del recibidor, pasada en limpio sobre papel impreso:
-papel cálido, tinta casi negra, titulares de imprenta y un solo bolígrafo de color —la
-frambuesa— que aparece poco y manda cuando aparece. Sobre el papel van las cosas de la
-playa de recepción: la boleta con su sello, la nota pegada con la duda de siempre, la
-foto de la muestra como una polaroid, el resaltador sobre lo que importa y la letra a
-mano de quien anota rápido. El color no baña la pantalla; marca.
+GranoScan se ve como la libreta del recibidor pasada en limpio por una empresa seria:
+papel claro apenas verdoso, tinta verde casi negra, titulares de imprenta, el verde
+botella en lo que se toca y la teja solo en lo que pide algo. Sobre el papel van las
+cosas de la playa de recepción: la boleta con su sello, la foto de la muestra, las
+cifras tabulares y el trigo de resaltar bajo lo que importa. El color no baña la
+pantalla; marca.
 
-Hay **un solo mundo** —papel, tinta, frambuesa, resaltador, Archivo, Geist y Kalam— y
+Hay **un solo mundo** —papel, tinta, verde, teja, trigo, Archivo, Geist y Kalam— y
 **tres registros**, según lo que la persona vino a hacer:
 
 | Registro                   | Dónde                                                           | Cómo                                                                                                                                       |
@@ -156,14 +157,14 @@ del recibidor, no los 44 de la landing.
 
 **Key Characteristics:**
 
-- Campo de papel cálido `#f7f5f0`, nunca blanco puro como fondo de página.
-- Un solo acento: la frambuesa de señal, para lo que pide algo —una recepción
-  observada, un reclamo, un error—. Los botones y lo elegido van en tinta. El
-  resaltador amarillo va detrás de una frase del titular y de lo que acaba de cambiar.
+- Campo de papel `#f3f6f2`, nunca blanco puro como fondo de página.
+- Dos colores con trabajo distinto: el **verde botella** para lo que se toca (botones,
+  lo elegido, el progreso, la frase clave de un titular) y la **teja** para lo que pide
+  algo (una recepción observada, un reclamo, un error). El **trigo** va detrás de un
+  texto en tinta, en lo que acaba de cambiar.
 - Archivo con su eje de ancho para titulares, Archivo extrabold para cifras; Geist para
-  leer; Kalam, a mano, para las notas, las pistas y los vacíos, nunca para lo que hay
-  que leer de corrido.
-- En el cuaderno, tarjetas de hoja (`#fdfcf9`) con radio y una sola sombra teñida de
+  leer. Kalam, a mano, solo en la app, para un vacío; nunca en la landing.
+- En el cuaderno, tarjetas de hoja (`#fcfdfb`) con radio y una sola sombra teñida de
   tinta. En el diario, separación por regla de un píxel, cero tarjetas y cero sombras.
 - Las cinco clases del grano tienen sus colores, y **solo viven dentro del análisis**:
   en la foto, en las barras y en la leyenda. Nunca decoran.
@@ -173,41 +174,45 @@ del recibidor, no los 44 de la landing.
 
 ## Colors
 
-Una paleta de tres voces —papel, tinta y señal— más el resaltador y un gris de apoyo; el
-color no baña la pantalla, marca. Los valores viven en `src/styles/globals.css` (tokens
-de Tailwind: `bg-papel`, `text-tinta`, `text-senal`, `bg-hoja`, `bg-resaltador`…) y los de
-Frambu en `COLORES_DE_FRAMBU` de `src/lib/marca.ts`.
+La paleta **«Cosecha»**: papel, tinta, el verde que trabaja, la teja que avisa y el
+trigo que resalta. El color no baña la pantalla; marca. Los valores viven en
+`src/styles/globals.css` (tokens de Tailwind: `bg-papel`, `text-tinta`, `bg-accion`,
+`text-senal`, `bg-hoja`, `bg-resaltador`…) y los de Frambu en `COLORES_DE_FRAMBU` de
+`src/lib/marca.ts`.
 
-### La tinta hace el trabajo; la señal avisa
+Se partió de la referencia «Cosecha» (fondo `#eff4ef`, texto `#0f2418`, principal
+`#0f6b3f`, acento `#b3541e`) y se ajustó: la teja se oscureció a `#a94e1c` para pasar
+AA como texto (5,1:1), el secundario dejó de ser un gris propio y volvió a ser tinta con
+opacidad, y se sumó un trigo para resaltar en lugar del amarillo.
 
-- **Acción** (`--accion`, la tinta `#1d1c1a`): el botón principal y lo elegido —una
-  pestaña, una ficha, un filtro—. `--accion-alta` (`#3b3936`) es su estado al pasar el
-  puntero en el cuaderno de trabajo. En la landing, el botón pasa a la frambuesa al
-  pasar el puntero: es la única superficie donde la conversión se celebra.
-- **Frambuesa de Señal** (`--senal`, `#d0216a`): **lo que pide algo** —una recepción
-  observada, un reclamo abierto, una foto que no sirvió, el punto de lo que espera—,
-  los errores con su mensaje y la marca. Pasa 4,7:1 contra el papel, así que sirve para
-  texto, y 3,3:1 contra la tinta, así que se distingue de ella de un vistazo.
-- **Frambuesa Encendida** (`--senal-alta`, `#b01a59`): su estado al pasar el puntero, y
-  el texto en señal sobre el fondo suave (`#fce4ee` con la frambuesa da 4,25:1 y no pasa).
-- **Resaltador** (`--resaltador`, `#fff1a6`): **lo que espera o acaba de cambiar** y, en
-  el cuaderno, una frase por titular. **Siempre detrás de un texto en tinta** (16:1): la
-  frambuesa sobre el amarillo da 4,48:1 y no pasa. Nunca es el relleno de un control ni
-  la única señal de algo. También es el papel de las notas pegadas.
+### El verde trabaja; la teja avisa
+
+- **Verde botella** (`--accion`, `#0f6b3f`): el botón principal, lo elegido —una
+  pestaña, una ficha, un filtro—, el progreso, el sello «Aceptada» y la frase clave de
+  un titular. 6:1 contra el papel. `--accion-alta` (`#0b5532`) al pasar el puntero;
+  `--accion-suave` (`#e0eee5`) el fondo de un ícono o de lo marcado;
+  `--accion-clara` (`#8fd0a9`) el verde sobre las escenas oscuras (9:1).
+- **Teja** (`--senal`, `#a94e1c`): **lo que pide algo** —una recepción observada, un
+  reclamo abierto, una foto que no sirvió, un aviso con número— y los errores con su
+  mensaje. 5,1:1 contra el papel, sirve para texto. `--senal-alta` (`#8a3e14`) al pasar
+  el puntero, `--senal-suave` (`#f6e5da`) de fondo y `--senal-clara` (`#eb9a68`) sobre
+  lo oscuro (7:1).
+- **Trigo** (`--resaltador`, `#f1e3b8`): **lo que acaba de cambiar** y una frase de un
+  párrafo. Siempre detrás de un texto en tinta. Nunca es el relleno de un control ni la
+  única señal de algo.
 
 ### Neutral
 
-- **Papel** (`--papel`, `#f7f5f0`): el campo de toda superficie.
-- **Hoja** (`--hoja`, `#fdfcf9`): lo que se apoya sobre el papel —una tarjeta, una
+- **Papel** (`--papel`, `#f3f6f2`): el campo de toda superficie.
+- **Hoja** (`--hoja`, `#fcfdfb`): lo que se apoya sobre el papel —una tarjeta, una
   boleta, un diálogo, una celda—.
-- **Tinta** (`--tinta`, `#1d1c1a`): todo el texto de lectura, los bordes plenos, los
-  botones, lo elegido y el campo de las escenas oscuras.
-- **Plata** (`--plata`, `#b8bcc0`): gris de apoyo para bordes y estados apagados.
-- **Frambuesa suave** (`#fce4ee`) y **frambuesa clara** (`#ff7aa8`): el fondo de lo
-  marcado sobre papel, y la señal sobre la tinta en las escenas oscuras (7:1).
+- **Tinta** (`--tinta`, `#14231b`): todo el texto de lectura, los bordes plenos y el
+  campo de las escenas oscuras, que quedan en verde casi negro.
+- **Plata** (`--plata`, `#b4c0b8`): gris verdoso de apoyo para bordes y estados
+  apagados.
 
 Las jerarquías intermedias **no son colores nuevos**: son tinta con opacidad. `70%` para
-texto secundario, `65%` como piso de todo lo que se tiene que leer (5,3:1), `55%` solo
+texto secundario, `65%` como piso de todo lo que se tiene que leer, `55%` solo
 para decoración o letra grande, y `12–15%` para reglas divisorias.
 
 ### Las clases del grano
@@ -228,14 +233,15 @@ la interfaz.
 
 ### Named Rules
 
-**La regla de la voz única.** La frambuesa ocupa menos del 10% de cualquier pantalla. Si
-aparece en más de dos lugares en un viewport, uno de ellos no pedía nada.
+**La regla de la teja.** La teja ocupa menos del 5% de cualquier pantalla. Si aparece en
+más de dos lugares en un viewport, uno de ellos no pedía nada.
 
-**La regla de la tinta que trabaja.** Un botón, una pestaña elegida, una ficha elegida:
-tinta. Si algo está en frambuesa, tiene que poder decirse qué pide.
+**La regla del verde que trabaja.** Un botón, una pestaña elegida, una ficha elegida:
+verde. Si algo está en teja, tiene que poder decirse qué pide. El verde no decora: un
+titular lleva, como mucho, una frase en verde.
 
 **La regla del papel.** Ninguna superficie usa `#fff` como fondo de página ni de tarjeta.
-El blanco puro solo es el marco de una polaroid o un texto sobre la señal.
+El blanco puro solo es un texto sobre el verde o la teja.
 
 **La regla de la opacidad.** La jerarquía de texto se construye bajando opacidad sobre
 tinta, nunca introduciendo un gris nuevo.
@@ -272,7 +278,7 @@ nunca un titular, un botón ni un texto que haya que leer de corrido.
 - **Body** (Geist, `16–17px`, `1.6`, tinta al 70%): a `40–48ch`; una respuesta larga
   llega a `64ch` y no más.
 - **Label** (Geist 600, `13px`, `0.12em`, versalita): el rótulo de una escena oscura, en
-  frambuesa clara. En las pantallas de trabajo los rótulos van en tinta.
+  verde claro. En las pantallas de trabajo los rótulos van en tinta.
 
 ### Named Rules
 
@@ -311,17 +317,17 @@ cambio de campo y la opacidad del texto.
 
 **El cuaderno tiene una sola sombra**, teñida de tinta, para lo que está apoyado sobre el
 papel: `var(--sombra-cuaderno)` =
-`0 1px 2px rgb(29 28 26 / 0.05), 0 22px 44px -26px rgb(29 28 26 / 0.38)`. El celular de
-muestra lleva una más honda (`0 50px 90px -40px rgb(29 28 26 / 0.6)`), y una pieza de
-escena, `0 24px 50px -28px rgb(29 28 26 / 0.45)`. Nunca un halo de color ni una sombra
+`0 1px 2px rgb(20 35 27 / 0.05), 0 22px 44px -26px rgb(20 35 27 / 0.38)`. El celular de
+muestra lleva una más honda (`0 50px 90px -40px rgb(20 35 27 / 0.6)`), y una pieza de
+escena, `0 24px 50px -28px rgb(20 35 27 / 0.45)`. Nunca un halo de color ni una sombra
 gris neutra: la luz es la de una mesa, no la de una pantalla. El único brillo de color
-permitido es el radial frambuesa al 18–22% detrás del celular en la escena oscura.
+permitido es el radial verde claro al 14–16% detrás del celular en la escena oscura.
 
 ## Shapes
 
 En el cuaderno, el radio dice qué se puede levantar de la mesa: tarjetas y boletas
 `16–20px`, la foto dentro de una tarjeta `10–12px`, botones y fichas en píldora, el
-celular `2.2rem` y la polaroid recta (marco blanco, sin radio). Las escenas oscuras van
+celular `2.2rem` y la foto de la muestra `12–14px`. Las escenas oscuras van
 con `28px` en el celular y `40px` en pantalla ancha, separadas `8–16px` del borde.
 
 En el diario todo es rectangular: radio `0`, salvo los botones (`0.375rem`).
@@ -338,12 +344,11 @@ Todo componente de la landing está en `src/components/portada/`; la marca, en
 
 ### Botones
 
-- **Principal** (`.boton` en `portada.module.css`): píldora en tinta, texto papel,
-  `min-height 52px`, peso 600. En la landing, al pasar el puntero, pasa a la frambuesa,
-  sube 1 px y lleva una sombra frambuesa; en el cuaderno de trabajo solo se oscurece a
-  `accion-alta`. Uno por bloque. Lleva `ArrowUpRight` si lleva a otro lado.
+- **Principal** (`.boton` en `portada.module.css`): píldora en verde botella, texto en
+  hoja, `min-height 52px`, peso 600. Al pasar el puntero se oscurece a `accion-alta`, sin
+  saltar. Uno por bloque. Lleva `ArrowUpRight` si lleva a otro lado.
 - **Secundario**: píldora con trazo de 1,5 px de tinta, sin relleno.
-- **Enlace** (`.enlace`): subrayado en tinta al 30% que pasa a la frambuesa.
+- **Enlace** (`.enlace`): subrayado en tinta al 30% que pasa al verde.
 - **Sobre la escena oscura**: el principal se invierte a hoja con texto en tinta.
 
 ### La tarjeta
@@ -362,19 +367,14 @@ el talón con el QR, el % de grano sano y el descuento. El sello va arriba a la 
 
 `.pieza-sello`: el estado de una recepción como un sello de goma —versalita en Archivo
 ancha 800, borde de 2,5 px, torcido −8°, `mix-blend-mode: multiply`—. "Aceptada" en
-tinta, "Observada" en la señal, "Anulada" apagado. **Se estampa cuando la base confirmó,
+verde, "Observada" en la teja, "Anulada" apagado. **Se estampa cuando la base confirmó,
 no al tocar** (`.sello-estampa`).
 
-### La nota pegada
+### La foto de la muestra
 
-Un papel resaltador, torcido 3–5°, con una o dos palabras a mano y la sombra del
-cuaderno. En la landing, las dudas de la fila ("¿quién la midió?", "¿y la foto?") se
-tachan cuando llega la boleta. En el panel, una tarjeta chica con un número grande y dos
-palabras ("1 observada"); lo urgente, en la señal.
-
-### La polaroid
-
-La foto de la muestra con marco blanco, la placa o una frase a mano debajo, torcida 2–6°.
+La foto de la bandeja en una tarjeta de hoja con radio, apenas torcida (1–3°), y un pie
+corto en Geist: «Foto de la muestra». Nada de polaroids ni de notas pegadas con letra a
+mano en la landing: le restaban seriedad.
 
 ### Las barras por clase
 
@@ -382,12 +382,13 @@ La foto de la muestra con marco blanco, la placa o una frase a mano debajo, torc
 nombre, una barra en tinta sobre una pista de regla y el porcentaje tabular a la
 derecha. El eje empieza en cero. Ningún gráfico de torta.
 
-### Los trazos a mano
+### La frase clave del titular
 
-En `src/components/portada/trazos.tsx`: `Subrayado` bajo una frase del titular,
-`Circulo` alrededor de la cifra que importa, `Flecha` hacia lo que se señala, `Visto`
-cuando algo está al día y `Tachon` sobre lo resuelto. Siempre en la frambuesa. Se
-dibujan al entrar con `prepararTrazos` y GSAP. Uno por titular.
+Una frase por titular va en verde botella (en verde claro sobre lo oscuro): "con una
+foto.", "todos los turnos.", "con respaldo.". Reemplaza a los trazos rosas a mano
+(`Subrayado`, `Circulo`, `Tachon`), que ya no se usan en la landing; los dos que
+quedan en `trazos.tsx` son para la app y van en teja, solo alrededor de lo urgente. Las
+listas de beneficios llevan un `Check` de lucide en un círculo verde suave.
 
 ### El celular de muestra
 
@@ -398,7 +399,7 @@ una captura con marco, para poder animar cada pieza. Mide `226 × 452` y `270 ×
 ### Acordeón
 
 `<details>` nativo, sin JavaScript. Pregunta en Geist 600 `18px`, un botón redondo con
-`+` que gira 45° y se llena de frambuesa al abrir, respuesta en tinta al 65% a `64ch`.
+`+` que gira 45° y se llena de verde al abrir, respuesta en tinta al 65% a `64ch`.
 
 ### Cifra que cuenta
 
@@ -408,7 +409,7 @@ Toda cifra de ejemplo lleva su descargo al pie.
 
 ## Frambu
 
-Frambu, la frambuesa con ojos, es la cara de la marca. Viene de Venduo sin cambios. Las
+Frambu, la frambuesa con ojos, es la cara de la marca, en verde y de forma provisoria (se va a rediseñar y a renombrar). Las
 reglas que no se negocian están en `.agents/rules/marca.md`:
 
 - **Quieto primero, vivo después.** `Frambu` es el SVG; `FrambuVivo` carga el motor
@@ -429,7 +430,7 @@ GSAP con ScrollTrigger y Lenis para el scroll suave, solo en las escenas
 - **Una escena por sección**, no un efecto por elemento. Clases de la landing: `js-sube`
   (sube 30 px y aparece con `expo.out`, escalonado 70 ms), `js-vaiven` (se mece unas
   vueltas y para), `js-profundo` con `data-vel` (cada capa sube a su velocidad con el
-  scroll), `js-trazo` (se dibuja) y `js-tachon`.
+  scroll) y `js-trazo` (se dibuja, solo en la app).
 - **Lo que avanza solo, para al tocar.** Las pestañas y los pasos rotan cada 3–4 s
   mientras están a la vista (`useRotacion`) y se quedan quietos en cuanto la persona
   elige algo. La barra de la pestaña elegida se llena hasta la siguiente
@@ -448,14 +449,17 @@ GSAP con ScrollTrigger y Lenis para el scroll suave, solo en las escenas
 **El cuaderno de recepción pasado en limpio.** Está en `src/components/portada/` y su
 estrategia en `.impeccable/surfaces/landing.md`. Orden:
 
-1. **Entrada**: titular con Frambu adentro de la frase, la bajada y "Pedir una demo".
+1. **Entrada**: para quién es («Para acopios, industrias aceiteras y cooperativas»), el
+   titular con Frambu adentro de la frase, la bajada, "Pedir una demo" y "Ver cómo
+   funciona".
 2. **Cómo funciona**, la escena oscura: el celular pasa por la foto, el conteo y la
    boleta (`Demostracion`), o el video si ya está renderizado (`VIDEO` en `datos.ts`).
-3. **Por qué**: "El mismo criterio en todos los turnos", con la polaroid de la muestra,
-   la boleta con su sello y las dudas de la fila que se tachan.
-4. **Qué incluye**: el celular rodeado de las seis tareas de antes; seis pestañas.
+3. **Por qué**: "El mismo criterio en todos los turnos", con la foto de la muestra y la
+   boleta con su sello.
+4. **Qué incluye**: el celular rodeado de las seis tareas de antes, con íconos sobrios
+   (hoja y verde; el elegido, verde pleno); seis pestañas.
 5. **Preguntas**, con el titular fijo al costado en la PC.
-6. **Cierre** en tinta, con Frambu latiendo un corazón, y el pie con el descargo.
+6. **Cierre** en tinta verde, con Frambu latiendo un corazón, y el pie con el descargo.
 
 **La regla de la escena que dice la verdad.** Lo que se ve en un celular de muestra es
 lo que el prototipo hace o va a hacer según `PRD.md`, con los nombres de verdad. Nada que
@@ -472,8 +476,8 @@ escena tiene su versión en columna, legible a 360 px.
 
 - **La cabecera**: el titular nombra lo de la persona con una frase resaltada —"Tus
   _recepciones_.", "La tabla de _descuentos_."— y una bajada de una frase.
-- **Lo que filtra una lista** son notas pegadas con su número —"5 Hoy", "1 Observada"—;
-  lo urgente, en la señal y encerrado a mano.
+- **Lo que filtra una lista** son tarjetas chicas con su número —"5 Hoy", "1 Observada"—;
+  lo urgente, en la teja.
 - **Cada panel es una tarjeta** con su título en Archivo; las filas de adentro, por regla.
 - **Una recepción es una boleta** con su talón y su sello.
 - **Lo fijo abajo en el celular es una bandeja** que flota (`.pieza-bandeja`): la acción
@@ -482,7 +486,7 @@ escena tiene su versión en columna, legible a 360 px.
   en píldora (`.pieza-hueso`).
 - **Mientras analiza**, Frambu `pensando` y la foto con los aros apareciendo de a uno.
   Sin porcentajes de avance inventados.
-- **Un vacío** dice qué va a aparecer, con una nota a mano y una sola acción
+- **Un vacío** dice qué va a aparecer, con una frase corta y una sola acción
   (`.pieza-vacio`).
 - **Sin conexión** se dice, en una franja en tinta: "Sin señal. Las recepciones se
   envían cuando vuelva." Nunca se esconde.
@@ -492,8 +496,8 @@ escena tiene su versión en columna, legible a 360 px.
 
 ### Do:
 
-- **Do** usar papel `#f7f5f0` como campo y tinta `#1d1c1a` para el texto.
-- **Do** reservar la frambuesa para lo que pide algo y para la marca.
+- **Do** usar papel `#f3f6f2` como campo y tinta `#14231b` para el texto.
+- **Do** poner en verde lo que se toca y reservar la teja para lo que pide algo.
 - **Do** elegir el registro por lo que la persona vino a hacer: mirar, trabajar o leer un
   documento.
 - **Do** construir la jerarquía de texto bajando opacidad sobre tinta.
@@ -507,7 +511,8 @@ escena tiene su versión en columna, legible a 360 px.
 ### Don't:
 
 - **Don't** usar sombras en el diario.
-- **Don't** introducir un segundo acento, un degradado decorativo o un gris nuevo.
+- **Don't** introducir un tercer acento, un degradado decorativo o un gris nuevo.
+- **Don't** volver a los trazos a mano, las notas pegadas ni el rosa en la landing.
 - **Don't** usar un color de clase de grano fuera del análisis.
 - **Don't** usar blanco puro como fondo de página.
 - **Don't** dibujar una torta o un anillo: barras ordenadas con etiqueta.

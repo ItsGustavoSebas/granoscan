@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 /*
- * El mundo de GranoScan. Es el mismo de Venduo, copiado tal cual: papel,
- * tinta, un solo color de señal (la frambuesa) y el resaltador. El sistema
+ * El mundo de GranoScan: papel, tinta verde, el verde botella para lo que se
+ * toca, la teja para lo que pide algo y el trigo para resaltar. El sistema
  * entero está en `DESIGN.md`; esta hoja es su fuente de valores.
  *
  * `inline` hace que cada clase lea la variable en el momento —`bg-papel` es
@@ -19,6 +19,8 @@
   --color-resaltador: var(--resaltador);
   --color-accion: var(--accion);
   --color-accion-alta: var(--accion-alta);
+  --color-accion-suave: var(--accion-suave);
+  --color-accion-clara: var(--accion-clara);
   --color-plata: var(--plata);
 
   /* Las cinco clases del grano. Solo dentro del análisis: nunca decoran. */
@@ -36,28 +38,31 @@
 
 :root {
   /*
-   * Papel cálido como campo, tinta casi negra para todo lo que se lee y se
-   * toca, y la señal en frambuesa, que aparece poco y manda cuando aparece: lo
-   * que pide algo —una recepción observada, un reclamo, un error— y la marca.
+   * La paleta «Cosecha»: un campo claro apenas verdoso, tinta verde casi negra
+   * para todo lo que se lee, el verde botella para lo que se toca y la teja
+   * para lo que pide algo —una recepción observada, un reclamo, un error—.
    *
-   * La frambuesa pasa 4,7:1 contra el papel y 3,3:1 contra la tinta: sirve
-   * para texto y se distingue de la tinta de un vistazo. El resaltador va
-   * siempre detrás de un texto en tinta (la frambuesa sobre el amarillo no
-   * pasa 4,5:1).
+   * Contrastes contra el papel: tinta 15:1, verde 6:1 y teja 5,1:1, así que
+   * los tres sirven para texto. Sobre lo oscuro van sus versiones claras
+   * (verde claro 9:1, teja clara 7:1). El trigo va siempre detrás de tinta.
    */
-  --papel: #f7f5f0;
-  --tinta: #1d1c1a;
-  --hoja: #fdfcf9;
-  --senal: #d0216a;
-  --senal-alta: #b01a59;
-  --senal-suave: #fce4ee;
-  --senal-clara: #ff7aa8;
-  --resaltador: #fff1a6;
-  --plata: #b8bcc0;
+  --papel: #f3f6f2;
+  --tinta: #14231b;
+  --hoja: #fcfdfb;
+  --resaltador: #f1e3b8;
+  --plata: #b4c0b8;
 
-  /* El botón principal y lo elegido van en tinta: la señal es para lo que pide algo. */
-  --accion: #1d1c1a;
-  --accion-alta: #3b3936;
+  /* Lo que se toca: el botón principal, lo elegido, el progreso. */
+  --accion: #0f6b3f;
+  --accion-alta: #0b5532;
+  --accion-suave: #e0eee5;
+  --accion-clara: #8fd0a9;
+
+  /* Lo que pide algo. Poco, y manda cuando aparece. */
+  --senal: #a94e1c;
+  --senal-alta: #8a3e14;
+  --senal-suave: #f6e5da;
+  --senal-clara: #eb9a68;
 
   /*
    * Las clases del grano, de `docs/paletas.html`. El relleno es el color real
@@ -71,14 +76,14 @@
 
   /* La única sombra del cuaderno, teñida de tinta. */
   --sombra-cuaderno:
-    0 1px 2px rgb(29 28 26 / 0.05), 0 22px 44px -26px rgb(29 28 26 / 0.38);
-  --sombra-celular: 0 40px 100px -30px rgb(29 28 26 / 0.45);
+    0 1px 2px rgb(20 35 27 / 0.05), 0 22px 44px -26px rgb(20 35 27 / 0.38);
+  --sombra-celular: 0 40px 100px -30px rgb(20 35 27 / 0.45);
 
   /* La regla divisoria del cuaderno. */
-  --regla: rgb(29 28 26 / 0.12);
+  --regla: rgb(20 35 27 / 0.12);
 
   color-scheme: light;
-  caret-color: var(--senal);
+  caret-color: var(--accion);
   accent-color: var(--accion);
   scrollbar-color: color-mix(in oklab, var(--tinta) 35%, transparent)
     transparent;
@@ -217,7 +222,7 @@
 
 .pieza-vacio {
   margin: 12px;
-  border: 2px dashed rgb(29 28 26 / 0.14);
+  border: 2px dashed rgb(20 35 27 / 0.14);
   border-radius: 16px;
   padding: 22px 20px;
 }
@@ -230,7 +235,7 @@
 
 .pieza-hueso {
   border-radius: 9999px;
-  background: rgb(29 28 26 / 0.07);
+  background: rgb(20 35 27 / 0.07);
 }
 
 /*
@@ -243,7 +248,7 @@
     padding: 8px;
     border: 1px solid var(--regla);
     border-radius: 24px;
-    background: rgb(253 252 249 / 0.92);
+    background: rgb(252 253 251 / 0.92);
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
     box-shadow: var(--sombra-cuaderno);
@@ -274,7 +279,7 @@
   mix-blend-mode: multiply;
 }
 
-/* Un trazo a mano que se dibuja al aparecer: el círculo de lo urgente. */
+/* Un trazo que se dibuja al aparecer: el círculo de lo urgente, en la teja. */
 .trazo-a-mano {
   fill: none;
   stroke: var(--senal);

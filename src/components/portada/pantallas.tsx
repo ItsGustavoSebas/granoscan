@@ -311,7 +311,7 @@ function Descuento() {
           </div>
         ))}
       </div>
-      <div className="mx-3 mt-auto mb-5 flex min-h-10 items-center justify-center rounded-full bg-[var(--tinta)] text-[12px] font-semibold text-[var(--papel)]">
+      <div className="mx-3 mt-auto mb-5 flex min-h-10 items-center justify-center rounded-full bg-[var(--accion)] text-[12px] font-semibold text-[var(--hoja)]">
         Emitir boleta
       </div>
     </div>
@@ -331,7 +331,7 @@ function Boleta() {
             {MUESTRA.placa}
           </p>
           <p className="text-[10.5px] opacity-70">{MUESTRA.productor}</p>
-          <span className="pieza-sello absolute top-3 right-3 border-[var(--tinta)] text-[10px] text-[var(--tinta)]">
+          <span className="pieza-sello absolute top-3 right-3 border-[var(--accion)] text-[10px] text-[var(--accion)]">
             Aceptada
           </span>
         </div>
@@ -354,7 +354,7 @@ function Boleta() {
         <span className="flex min-h-10 items-center justify-center rounded-full border-[1.5px] border-[var(--tinta)]">
           Compartir
         </span>
-        <span className="flex min-h-10 items-center justify-center rounded-full bg-[var(--tinta)] text-[var(--papel)]">
+        <span className="flex min-h-10 items-center justify-center rounded-full bg-[var(--accion)] text-[var(--hoja)]">
           Nueva recepción
         </span>
       </div>
@@ -367,13 +367,13 @@ function Panel() {
     <div className="flex h-full flex-col">
       <Barra titulo="Hoy" />
       <div className="mx-3 grid grid-cols-2 gap-2">
-        <div className="rotate-[-1.5deg] rounded-[14px] border border-[var(--regla)] bg-[var(--hoja)] p-2.5 shadow-[var(--sombra-cuaderno)]">
+        <div className="rounded-[14px] border border-[var(--regla)] bg-[var(--hoja)] p-2.5 shadow-[var(--sombra-cuaderno)]">
           <p className="font-titular text-[24px] leading-none font-extrabold tabular">
             {RECEPCIONES.length}
           </p>
           <p className="text-[10px] opacity-70">recepciones</p>
         </div>
-        <div className="rotate-[1.5deg] rounded-[14px] border border-[var(--regla)] bg-[var(--hoja)] p-2.5 shadow-[var(--sombra-cuaderno)]">
+        <div className="rounded-[14px] border border-[var(--regla)] bg-[var(--hoja)] p-2.5 shadow-[var(--sombra-cuaderno)]">
           <p className="font-titular text-[24px] leading-none font-extrabold text-[var(--senal)] tabular">
             1
           </p>
@@ -401,8 +401,8 @@ function Panel() {
           </div>
         ))}
       </div>
-      <p className="mx-3 mt-2 font-mano text-[14px] text-[var(--senal)]">
-        revisar la de las 10:12
+      <p className="mx-3 mt-2 text-[11px] font-semibold text-[var(--senal)]">
+        Revisar la de las 10:12
       </p>
     </div>
   )
@@ -412,9 +412,9 @@ function Respaldo() {
   return (
     <div className="flex h-full flex-col">
       <Barra titulo={MUESTRA.placa} volver />
-      <div className="mx-auto w-[70%] rotate-[-2deg] bg-white p-1.5 pb-6 lg:w-[82%] shadow-[var(--sombra-cuaderno)]">
+      <div className="mx-auto w-[70%] rounded-[12px] border border-[var(--regla)] bg-[var(--hoja)] p-1.5 pb-2 lg:w-[82%] shadow-[var(--sombra-cuaderno)]">
         <Bandeja marcar />
-        <p className="mt-1 text-center font-mano text-[13px]">la foto de la muestra</p>
+        <p className="mt-1 text-center text-[10px] opacity-70">Foto de la muestra</p>
       </div>
       <div className="mx-3 mt-3 rounded-[16px] border border-[var(--regla)] bg-[var(--hoja)] px-3">
         {[
@@ -469,7 +469,7 @@ export function Celular({
   return (
     <div
       className={cn(
-        "relative h-[452px] w-[226px] rounded-[2.2rem] bg-[#121215] p-[8px] shadow-[0_50px_90px_-40px_rgb(29_28_26/0.6)] lg:h-[540px] lg:w-[270px] lg:rounded-[2.4rem] lg:p-[9px]",
+        "relative h-[452px] w-[226px] rounded-[2.2rem] bg-[#121215] p-[8px] shadow-[0_50px_90px_-40px_rgb(20_35_27/0.6)] lg:h-[540px] lg:w-[270px] lg:rounded-[2.4rem] lg:p-[9px]",
         className
       )}
     >

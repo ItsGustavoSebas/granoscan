@@ -32,10 +32,11 @@ El cliente y el usuario es la empresa que recibe el grano (acopio, industria ace
 
 ## Diseño
 
-**El sistema visual es el de Venduo, heredado tal cual** —papel, tinta, un solo color de
-señal (la frambuesa), resaltador, Archivo, Geist y Kalam, y Frambu como mascota— y
-adaptado a la recepción de grano. La paleta de `docs/paletas.html` quedó descartada por
-esta decisión; de ella solo siguen los colores de las clases del grano.
+**La estructura visual es la de Venduo con la paleta «Cosecha»** —papel apenas
+verdoso, tinta verde casi negra, verde botella para lo que se toca, teja para lo que pide
+algo, trigo para resaltar, Archivo y Geist— y enfocada en la empresa que recibe el grano:
+sin rosa ni trazos a mano. Frambu sigue, en verde, hasta que se rediseñe y se renombre.
+De `docs/paletas.html` siguen los colores de las clases del grano.
 
 | Archivo                            | Qué es                                                        |
 | ---------------------------------- | ------------------------------------------------------------- |

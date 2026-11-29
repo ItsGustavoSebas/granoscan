@@ -3,7 +3,7 @@
 ## El sistema visual vive en DESIGN.md
 
 **`DESIGN.md` en la raíz es la fuente del mundo visual**: paleta, letras, ritmo, sombras,
-radios, piezas y movimiento. Es el sistema de Venduo, heredado tal cual, adaptado a la
+radios, piezas y movimiento. Es la estructura de Venduo con la paleta «Cosecha», adaptada a la
 recepción de grano. Leerlo antes de diseñar una pantalla. Esta regla cubre lo que no se
 negocia; `DESIGN.md` cubre cómo se ve.
 
@@ -21,8 +21,7 @@ negocia; `DESIGN.md` cubre cómo se ve.
    `.impeccable/surfaces/landing.md`.
 2. Elegir el registro. Si no está claro, cuaderno de trabajo.
 3. **Reusar antes de crear**: `Celular`, `Pantalla`, `Bandeja`, `BarrasPorClase` y
-   `CodigoQR` (`src/components/portada/pantallas.tsx`), los trazos
-   (`trazos.tsx`), `Frambu`, `FrambuVivo`, `Logo` y `LogoVivo` (`src/components/marca/`),
+   `CodigoQR` (`src/components/portada/pantallas.tsx`), `Frambu`, `FrambuVivo`, `Logo` y `LogoVivo` (`src/components/marca/`),
    las clases `.boton`, `.titular`, `.mano`, `.resaltado`, `.panel` y `.enlace`
    (`portada.module.css`) y las `pieza-*` (`src/styles/globals.css`).
 4. Bocetar a 375 px, después dejar crecer a 1280 px.
@@ -37,13 +36,15 @@ sin código, cuando la pantalla es grande o hay dudas.
 ## Lo que no se negocia
 
 - **Tokens, nunca valores fijos.** `bg-papel`, `text-tinta`, `text-senal`, `bg-hoja`,
-  `bg-resaltador`, `border-[var(--regla)]`. Un `#1d1c1a` escrito a mano ya no responde al
+  `bg-resaltador`, `bg-accion`, `border-[var(--regla)]`. Un `#14231b` escrito a mano ya no responde al
   sistema. Las únicas excepciones son la foto de la bandeja (es una foto) y el marco del
   celular (`#121215`).
-- **La señal (la frambuesa) solo para lo que pide algo.** Botones y lo elegido en tinta.
+- **El verde botella para lo que se toca** (botones, lo elegido, el progreso) **y la teja
+  solo para lo que pide algo** (observada, reclamo, error).
+- **Nada de rosa ni de trazos a mano en la landing.** GranoScan le habla a una empresa.
 - **Una sola sombra**, la del cuaderno, y nunca en el diario.
 - **Jerarquía con opacidad de tinta**: `/70` secundario, `/65` piso de lo que se lee.
-- **Archivo para titulares y cifras, Geist para leer, Kalam solo para notas a mano.**
+- **Archivo para titulares y cifras, Geist para leer.** Kalam solo para un vacío en la app.
 - **Los colores de clase del grano solo dentro del análisis.**
 - **Frambu, uno por viewport**, quieto si se pidió menos movimiento
   (`.agents/rules/marca.md`).
@@ -123,7 +124,7 @@ haciendo de ícono.**
 
 ## Gráficos
 
-A mano en SVG, sin biblioteca. Una sola serie en tinta; la señal solo en la barra que se
+A mano en SVG, sin biblioteca. Una sola serie en tinta; la teja solo en la barra que se
 mira o la que pide algo. El eje arranca en cero. **No hay tortas ni anillos**: barras
 ordenadas con etiqueta directa. Rejilla horizontal en tinta al 12%.
 

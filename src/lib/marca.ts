@@ -9,26 +9,29 @@
  * Sin dependencias y con datos planos, como el resto de la marca.
  */
 
-/** Los colores de Frambu. Son la misma frambuesa; no hay un color nuevo. */
+/**
+ * Los colores de Frambu, pasados al verde botella de la paleta «Cosecha».
+ * Provisorio: Frambu se va a rediseñar y a renombrar.
+ */
 export const COLORES_DE_FRAMBU = {
-  tinta: "#1d1c1a",
+  tinta: "#14231b",
   /** El cuerpo. */
-  senal: "#d0216a",
+  senal: "#0f6b3f",
   /** La sombra del cuerpo. */
-  senalAlta: "#b01a59",
+  senalAlta: "#0b5532",
   /** La costura entre granos. */
-  costura: "#a81450",
+  costura: "#0a4a2c",
   /** La luz del cuerpo. */
-  clara: "#ff7aa8",
+  clara: "#4fae7c",
   /** Los brillos del sticker. */
-  brillo: "#ffb3cc",
+  brillo: "#a6dcbb",
   /** El fondo de la variante de papel. */
-  suave: "#fce4ee",
+  suave: "#e0eee5",
   /** La capa de atrás del papel troquelado. */
-  profunda: "#8e0f42",
+  profunda: "#073a22",
   /** El papel: el borde, los ojos y el fondo de la hoja. */
-  papel: "#f7f5f0",
-  hoja: "#fdfcf9",
+  papel: "#f3f6f2",
+  hoja: "#fcfdfb",
 } as const
 
 /** La caja de dibujo de todas las piezas. */

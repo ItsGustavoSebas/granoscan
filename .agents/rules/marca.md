@@ -1,8 +1,9 @@
 # La marca
 
 La marca de GranoScan es **Frambu**, la frambuesa con ojos, junto al nombre en Archivo
-extrabold. Viene de Venduo sin cambios: la misma geometría, los mismos colores, el mismo
-motor.
+extrabold. Viene de Venduo con la misma geometría y el mismo motor; desde el
+29-nov-2026 va en el verde botella de la paleta «Cosecha». **Es provisorio**: el equipo
+lo va a rediseñar en forma y color y a cambiarle el nombre para la estética nueva.
 
 ## Dónde vive
 
@@ -54,7 +55,7 @@ se pida otra.
 
 ## Los colores
 
-Tinta `#1d1c1a`, papel `#f7f5f0` y el cuerpo en **frambuesa `#d0216a`**, los de
+Tinta `#14231b`, papel `#f3f6f2` y el cuerpo en **verde botella `#0f6b3f`**, los de
 `DESIGN.md`. Los tonos del cuerpo (`senalAlta`, `costura`, `clara`, `brillo`) están en
 `COLORES_DE_FRAMBU` y no se usan fuera de Frambu.
 
