@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { exportarPdf } from './pdf';
 import QRCode from 'qrcode';
 import { CLASES, COLOR, type Clase, type Grano } from './tipos';
 import { useIdioma } from './i18n';
@@ -292,7 +293,6 @@ function Fila({ a, b }: { a: string; b: string }) {
 // Genera y descarga la boleta en PDF con la foto que está en pantalla. Devuelve si lo logró.
 export async function exportarBoletaPdf(d: DatosBoleta, codigo: string | null): Promise<boolean> {
   try {
-    const { exportarPdf } = await import('./pdf');
     await exportarPdf(d, codigo ? enlaceBoleta(codigo) : null, document.querySelector<HTMLCanvasElement>('canvas.foto'));
     return true;
   } catch {
