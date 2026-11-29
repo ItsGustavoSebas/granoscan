@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useState } from 'react';
+import { StrictMode, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
@@ -14,11 +14,19 @@ import { ProveedorAsistente } from './asistente';
 import '@/styles/globals.css';
 import './estilos.css';
 import { Portada } from '@/components/portada/portada';
+import { Logo } from '@/components/marca/logo';
+import { Menu } from 'lucide-react';
+import { MenuLateral, SECCIONES } from './menu';
 
 function useRuta() {
   const [ruta, setRuta] = useState(location.hash.replace(/^#/, '') || '/');
   useEffect(() => {
-    const f = () => setRuta(location.hash.replace(/^#/, '') || '/');
+    const f = () => {
+      const nueva = location.hash.replace(/^#/, '') || '/';
+      // Una pantalla nueva de la app empieza arriba. Las anclas de la landing (#como-funciona) no.
+      if (nueva.startsWith('/')) window.scrollTo({ top: 0, behavior: 'instant' });
+      setRuta(nueva);
+    };
     addEventListener('hashchange', f);
     return () => removeEventListener('hashchange', f);
   }, []);
@@ -79,6 +87,23 @@ function App() {
   const [sinPerfil, setSinPerfil] = useState(false);
   const { t } = useIdioma();
   const [enLinea, setEnLinea] = useState(navigator.onLine);
+  const [menu, setMenu] = useState(false);
+  // Al cerrar el menú, el foco vuelve al botón que lo abrió (en la barra de la app o en la landing).
+  const cerrarMenu = useCallback(() => {
+    setMenu(false);
+    document.querySelector<HTMLElement>('[aria-controls="menu-lateral"]')?.focus();
+  }, []);
+  const menuLateral = menu && perfil && (
+    <MenuLateral
+      ruta={location.hash.replace(/^#/, '') || '/'}
+      perfil={perfil}
+      alCerrar={cerrarMenu}
+      alSalir={() => {
+        setMenu(false);
+        supabase?.auth.signOut();
+      }}
+    />
+  );
 
   useEffect(() => {
     const f = () => setEnLinea(navigator.onLine);
@@ -116,7 +141,14 @@ function App() {
 
   // La landing es la portada. La app vive en las rutas que empiezan con "#/":
   // #/app (inicio), #/recepcion, #/historial, #/panel, #/descuentos y #/b/<código>. Cualquier otro hash es un ancla de la landing.
-  if (!ruta.startsWith('/') || ruta === '/') return <Portada />;
+  // Con sesión, la landing también abre el menú: si no, no habría cómo volver a la app.
+  if (!ruta.startsWith('/') || ruta === '/')
+    return (
+      <>
+        <Portada alAbrirMenu={perfil ? () => setMenu(true) : undefined} />
+        {menuLateral}
+      </>
+    );
 
   const publica = ruta.startsWith('/b/');
   let contenido: React.ReactNode;
@@ -146,24 +178,28 @@ function App() {
     <div className={conAsistente ? 'gs con-asistente' : 'gs'}>
     <ProveedorAsistente visible={conAsistente}>
       <header className="cabecera">
-        <a className="marca" href={publica ? '#/' : '#/app'}>
-          <span className="logo" />
-          GranoScan
+        {perfil && (
+          <button
+            className="menu-boton"
+            onClick={() => setMenu(true)}
+            aria-label={t('nav.menu')}
+            aria-expanded={menu}
+            aria-controls="menu-lateral"
+          >
+            <Menu size={24} strokeWidth={2} aria-hidden="true" />
+          </button>
+        )}
+        {/* Con sesión, el logo lleva al inicio de la app; sin sesión (la boleta pública), a la landing. */}
+        <a className="marca" href={perfil || !publica ? '#/app' : '#/'}>
+          <Logo clave="app" />
         </a>
-        {!publica && perfil && (
-          <nav>
-            <a href="#/app" className={ruta === '/app' ? 'activo' : ''}>
-              {t('nav.inicio')}
-            </a>
-            <a href="#/recepcion" className={ruta === '/recepcion' ? 'activo' : ''}>
-              {t('nav.recepcion')}
-            </a>
-            <a href="#/historial" className={ruta === '/historial' ? 'activo' : ''}>
-              {t('nav.historial')}
-            </a>
-            <a href="#/panel" className={ruta === '/panel' || ruta === '/descuentos' ? 'activo' : ''}>
-              {t('nav.panel')}
-            </a>
+        {perfil && (
+          <nav className="nav-ancha">
+            {SECCIONES.map((x) => (
+              <a key={x.ruta} href={`#${x.ruta}`} className={ruta === x.ruta || (x.ruta === '/panel' && ruta === '/descuentos') ? 'activo' : ''}>
+                {t(x.clave)}
+              </a>
+            ))}
             <button className="enlace" onClick={() => supabase?.auth.signOut()}>
               {t('nav.salir')}
             </button>
@@ -176,11 +212,10 @@ function App() {
             </button>
           </nav>
         )}
-      </header>
-      {!enLinea && <p className="sin-senal">{t('sinSenal')}</p>}
-      <div className="franja-idioma">
         <SelectorIdioma />
-      </div>
+      </header>
+      {menuLateral}
+      {!enLinea && <p className="sin-senal">{t('sinSenal')}</p>}
       <main>
         <div className="columna">
           <AvisoBorrador />
