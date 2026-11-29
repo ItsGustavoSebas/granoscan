@@ -4,14 +4,36 @@ import { CLASES, COLOR, type Clase, type Grano } from './tipos';
 import { useIdioma } from './i18n';
 import { dibujar } from './vision/dibujar';
 import { num } from './descuento';
+import { FrambuVivo } from '@/components/marca/frambu-vivo';
+import { cn } from '@/lib/utils';
 
-// Foto con los defectos marcados. Con "animar" hace el barrido de escaneo al cargar.
+// Dónde queda el vidrio de la lupa dentro de Soyi (caja de 120 px): x 160/200 e y 152/200.
+const LUPA_X = 96;
+const LUPA_Y = 91;
+
+// Foto con los defectos marcados. Con "animar" hace el barrido de escaneo al cargar; con
+// "conSoyi", Soyi lo hace con la lupa: el vidrio va sobre el barrido y los aros aparecen a su
+// paso. El resultado ya está en pantalla: el barrido no demora nada.
 // Con "alTocar" deja elegir un grano tocándolo; "seleccion" es el índice del grano elegido.
 export function FotoMarcada({
-  url, granos, animar = false, seleccion = -1, alTocar,
+  url, granos, animar = false, conSoyi = false, seleccion = -1, alTocar,
 }: {
-  url: string; granos: Grano[]; animar?: boolean; seleccion?: number; alTocar?: (indice: number) => void;
+  url: string; granos: Grano[]; animar?: boolean; conSoyi?: boolean; seleccion?: number; alTocar?: (indice: number) => void;
 }) {
+  const soyi = useRef<HTMLDivElement>(null);
+  const [barriendo, setBarriendo] = useState(false);
+  const [soyiListo, setSoyiListo] = useState(false);
+  // Sin movimiento pedido no hay motor: tampoco hay Soyi con lupa.
+  const conLupa = conSoyi && matchMedia('(prefers-reduced-motion: no-preference)').matches;
+  const mover = (avance: number) => {
+    const el = soyi.current;
+    const lienzo = ref.current;
+    if (!el || !lienzo) return;
+    const x = avance * lienzo.clientWidth;
+    // Sube y baja en onda mientras avanza: revisa cada columna de la muestra.
+    const y = lienzo.clientHeight * (0.5 + 0.3 * Math.sin(avance * Math.PI * 4));
+    el.style.transform = `translate(${(x - LUPA_X).toFixed(1)}px, ${(y - LUPA_Y).toFixed(1)}px)`;
+  };
   const ref = useRef<HTMLCanvasElement>(null);
   const img = useRef<HTMLImageElement | null>(null);
   const animando = useRef(false);
@@ -32,13 +54,20 @@ export function FotoMarcada({
       img.current = i;
       if (!animar) return dibujar(lienzo, i, actual.current.granos, 1, actual.current.seleccion);
       animando.current = true;
+      if (conLupa) setBarriendo(true);
       const inicio = performance.now();
+      // Con Soyi, un poco más lento: que se alcance a ver la lupa.
+      const dura = conLupa ? 1900 : 1400;
       const paso = (t: number) => {
         if (!vivo) return;
-        const avance = Math.min(1, (t - inicio) / 1400);
+        const avance = Math.min(1, (t - inicio) / dura);
         dibujar(lienzo, i, actual.current.granos, avance, actual.current.seleccion);
+        mover(avance);
         if (avance < 1) cuadro = requestAnimationFrame(paso);
-        else animando.current = false;
+        else {
+          animando.current = false;
+          setBarriendo(false);
+        }
       };
       cuadro = requestAnimationFrame(paso);
     };
@@ -73,7 +102,62 @@ export function FotoMarcada({
     alTocar(mejor);
   }
 
-  return <canvas ref={ref} className={alTocar ? 'foto tocable' : 'foto'} onClick={tocar} />;
+  const lienzo = <canvas ref={ref} className={alTocar ? 'foto tocable' : 'foto'} onClick={tocar} />;
+  if (!conLupa) return lienzo;
+  return (
+    <div className="foto-marco">
+      {lienzo}
+      {barriendo && (
+        <div ref={soyi} className={cn('barrido-soyi', soyiListo && 'listo')} aria-hidden="true">
+          <FrambuVivo
+            lado={120}
+            gestos={false}
+            sombra={false}
+            clave="barrido"
+            alListo={(m) => {
+              m.pedir('lupa', { sinFin: true });
+              setSoyiListo(true);
+            }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Una cifra que cuenta hasta su valor (DESIGN.md, «Cifra que cuenta»): 900 ms con salida
+// cúbica, al llegar y cada vez que cambia. Con menos movimiento pedido, ya está en su valor.
+export function Cifra({ valor, decimales = 1, sufijo = '' }: { valor: number; decimales?: number; sufijo?: string }) {
+  const conMovimiento = matchMedia('(prefers-reduced-motion: no-preference)').matches;
+  const [mostrado, setMostrado] = useState(conMovimiento ? 0 : valor);
+  // Se cuenta desde lo que se ve ahora: así un efecto que corre dos veces (StrictMode) o un
+  // valor que cambia a mitad de la cuenta siguen desde donde estaban.
+  const visto = useRef(mostrado);
+  useEffect(() => {
+    const inicial = visto.current;
+    const poner = (v: number) => {
+      visto.current = v;
+      setMostrado(v);
+    };
+    if (!conMovimiento || inicial === valor) return poner(valor);
+    let cuadro = 0;
+    const inicio = performance.now();
+    const paso = (t: number) => {
+      const p = Math.min(1, (t - inicio) / 900);
+      const v = inicial + (valor - inicial) * (1 - (1 - p) ** 3);
+      // Una cifra que no es negativa no pasa por debajo de cero mientras cuenta.
+      poner(valor >= 0 ? Math.max(0, v) : v);
+      if (p < 1) cuadro = requestAnimationFrame(paso);
+    };
+    cuadro = requestAnimationFrame(paso);
+    return () => cancelAnimationFrame(cuadro);
+  }, [valor, conMovimiento]);
+  return (
+    <>
+      {num(mostrado, decimales)}
+      {sufijo}
+    </>
+  );
 }
 
 // Una fila por clase: el punto con su color, el nombre, la barra en tinta y el porcentaje.

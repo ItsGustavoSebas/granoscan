@@ -1,9 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from './supabase';
 import { num } from './descuento';
-import { Barras, enlaceBoleta } from './componentes';
+import { Barras, Cifra, enlaceBoleta } from './componentes';
 import { CLASES, type Clase, type Perfil } from './tipos';
 import { useAsistente, usePantalla } from './asistente';
+import { CalendarDays } from 'lucide-react';
+import { Selector } from './selector';
+import { cn } from '@/lib/utils';
 
 export interface Fila {
   id: string;
@@ -125,13 +128,13 @@ export function filtrarPeriodo(filas: Fila[], clave: string) {
 
 export function SelectorPeriodo({ valor, alCambiar }: { valor: string; alCambiar: (v: string) => void }) {
   return (
-    <select id="periodo" value={valor} onChange={(e) => alCambiar(e.target.value)} aria-label="Periodo">
-      {PERIODOS.map((p) => (
-        <option key={p.clave} value={p.clave}>
-          {p.nombre}
-        </option>
-      ))}
-    </select>
+    <Selector
+      id="periodo"
+      etiqueta="Periodo"
+      valor={valor}
+      alCambiar={alCambiar}
+      opciones={PERIODOS.map((p) => ({ valor: p.clave, etiqueta: p.nombre, adorno: <CalendarDays size={18} strokeWidth={2} aria-hidden="true" /> }))}
+    />
   );
 }
 
@@ -168,6 +171,15 @@ export default function Panel({ perfil }: { perfil: Perfil }) {
   }, []);
 
   const filas = useMemo(() => filtrarPeriodo(todas, periodo), [todas, periodo]);
+  // Las recepciones que llegan en vivo se resaltan en trigo un momento: lo que acaba de cambiar.
+  const conocidas = useRef<Set<string> | null>(null);
+  const nuevas = useMemo(() => {
+    const antes = conocidas.current;
+    return new Set(antes ? todas.filter((f) => !antes.has(f.id)).map((f) => f.id) : []);
+  }, [todas]);
+  useEffect(() => {
+    if (!cargando) conocidas.current = new Set(todas.map((f) => f.id));
+  }, [todas, cargando]);
   const validas = useMemo(() => filas.filter((f) => f.estado === 'confirmada'), [filas]);
   const toneladas = validas.reduce((a, f) => a + Number(f.peso_bruto_t ?? 0), 0);
   const fueraMedia = promedio(validas.map(fuera).filter((x): x is number => x != null));
@@ -248,9 +260,9 @@ export default function Panel({ perfil }: { perfil: Perfil }) {
       )}
       <div className="barra-titulo">
         <h2>
-          El <span className="pieza-resaltado">panel</span> del acopio. <span className="chip">En vivo</span>
+          El <span className="pieza-resaltado">panel</span> del acopio. <span className="chip vivo">En vivo</span>
         </h2>
-        <div className="acciones">
+        <div className="acciones panel-acciones">
           <SelectorPeriodo valor={periodo} alCambiar={setPeriodo} />
           {esJefe && (
             <a className="boton sec chico" href="#/descuentos">
@@ -267,19 +279,25 @@ export default function Panel({ perfil }: { perfil: Perfil }) {
       <div className="kpis cuatro">
         <div className="tarjeta kpi">
           <small>Camiones</small>
-          <strong>{validas.length}</strong>
+          <strong>
+            <Cifra valor={validas.length} decimales={0} />
+          </strong>
         </div>
         <div className="tarjeta kpi">
           <small>Toneladas</small>
-          <strong>{num(toneladas)}</strong>
+          <strong>
+            <Cifra valor={toneladas} />
+          </strong>
         </div>
         <div className="tarjeta kpi">
           <small>Fuera de calidad</small>
-          <strong>{fueraMedia != null ? `${num(fueraMedia)} %` : '—'}</strong>
+          <strong>{fueraMedia != null ? <Cifra valor={fueraMedia} sufijo=" %" /> : '—'}</strong>
         </div>
         <div className="tarjeta kpi">
           <small>Para revisar</small>
-          <strong className={alertas.size ? 'acento' : ''}>{alertas.size}</strong>
+          <strong className={alertas.size ? 'acento' : ''}>
+            <Cifra valor={alertas.size} decimales={0} />
+          </strong>
           <small>{rechazadas} rechazadas</small>
         </div>
       </div>
@@ -311,7 +329,7 @@ export default function Panel({ perfil }: { perfil: Perfil }) {
 
       <h3>Recepciones</h3>
       <div className="tarjeta tabla">
-        <table>
+        <table className="tabla-movil tabla-recepciones">
           <thead>
             <tr>
               <th>N.º</th>
@@ -329,17 +347,17 @@ export default function Panel({ perfil }: { perfil: Perfil }) {
               const fc = fuera(f);
               const anulada = f.estado === 'anulada';
               return (
-                <tr key={f.id} className={anulada ? 'anulada' : ''}>
-                  <td>{f.numero}</td>
-                  <td>{new Date(f.capturada_en).toLocaleString('es-BO', { dateStyle: 'short', timeStyle: 'short' })}</td>
-                  <td>{f.placa || '—'}</td>
-                  <td>{f.productor_texto || '—'}</td>
-                  <td>{f.usuarios?.nombre ?? '—'}</td>
-                  <td>
+                <tr key={f.id} className={cn(anulada && 'anulada', nuevas.has(f.id) && 'recien')}>
+                  <td className="c-num">{f.numero}</td>
+                  <td className="c-fecha">{new Date(f.capturada_en).toLocaleString('es-BO', { dateStyle: 'short', timeStyle: 'short' })}</td>
+                  <td className="c-placa">{f.placa || 'Sin placa'}</td>
+                  <td className="c-prod">{f.productor_texto || '—'}</td>
+                  <td className="c-rec">{f.usuarios?.nombre ?? '—'}</td>
+                  <td className="c-fuera" data-label="Fuera de calidad">
                     {fc != null ? `${num(fc)} %` : '—'}
                     {alertas.has(f.id) && <span className="pastilla alerta" title={alertas.get(f.id)}>Revisar</span>}
                   </td>
-                  <td>
+                  <td className="c-desc">
                     {anulada ? (
                       <span className="pastilla gris" title={f.motivo_anulacion ?? ''}>Anulada</span>
                     ) : f.rechazada ? (
@@ -363,7 +381,7 @@ export default function Panel({ perfil }: { perfil: Perfil }) {
             })}
             {!filas.length && (
               <tr>
-                <td colSpan={8} className="tenue">
+                <td colSpan={8} className="tenue vacia">
                   {cargando ? 'Cargando…' : 'No hay recepciones en este periodo. Aparecerán aquí en cuanto el recibidor confirme una.'}
                 </td>
               </tr>
@@ -407,7 +425,7 @@ function Comparacion({
     <div>
       <h3>{titulo}</h3>
       <div className="tarjeta tabla">
-        <table>
+        <table className="tabla-movil tabla-comparacion">
           <thead>
             <tr>
               <th>Nombre</th>
@@ -422,7 +440,7 @@ function Comparacion({
               const desvio = mediaGeneral != null && g.fuera != null && filas.length > 1 && g.camiones >= 3 ? g.fuera - mediaGeneral : 0;
               return (
                 <tr key={g.nombre}>
-                  <td>
+                  <td className="c-nombre">
                     {alElegir ? (
                       <button className="enlace azul" onClick={() => alElegir(g.nombre)}>
                         {g.nombre}
@@ -431,8 +449,8 @@ function Comparacion({
                       g.nombre
                     )}
                   </td>
-                  <td>{g.camiones}</td>
-                  <td>
+                  <td data-label="Camiones">{g.camiones}</td>
+                  <td data-label="Fuera de calidad">
                     {g.fuera != null ? `${num(g.fuera)} %` : '—'}
                     {Math.abs(desvio) > DESVIO_RECIBIDOR && (
                       <span className="pastilla alerta" title="Se aleja del promedio general del acopio">
@@ -441,13 +459,13 @@ function Comparacion({
                       </span>
                     )}
                   </td>
-                  <td>{g.descuento != null ? `${num(g.descuento)} %` : '—'}</td>
+                  <td data-label="Descuento medio">{g.descuento != null ? `${num(g.descuento)} %` : '—'}</td>
                 </tr>
               );
             })}
             {!filas.length && (
               <tr>
-                <td colSpan={4} className="tenue">
+                <td colSpan={4} className="tenue vacia">
                   Sin datos todavía.
                 </td>
               </tr>

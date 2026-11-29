@@ -65,6 +65,12 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
   const [activa, setActiva] = useState(0);
   const [elegido, setElegido] = useState(-1);
   const [ocupado, setOcupado] = useState('');
+  // La foto que se está analizando: Soyi la recorre con la lupa mientras dura el análisis.
+  const [escaneo, setEscaneo] = useState('');
+  // Se carga el motor de Soyi mientras se completan los datos: llega a tiempo al barrido.
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: no-preference)').matches) void import('@/components/marca/frambu-motor');
+  }, []);
   const [error, setError] = useState('');
   const [guardada, setGuardada] = useState<{ numero: number; codigo: string } | null>(null);
   const [capturada, setCapturada] = useState(new Date().toISOString());
@@ -376,11 +382,15 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
   async function procesarFoto(archivo: Blob) {
     setError('');
     setOcupado(t('foto.analizando'));
+    const vista = URL.createObjectURL(archivo);
+    setEscaneo(vista);
     try {
       const r = await analizarImagen(archivo);
       if (r.resultado.total < 5) {
         setError(t('foto.sinGranos'));
         setOcupado('');
+        setEscaneo('');
+        URL.revokeObjectURL(vista);
         if (asistente) decir('No encontramos granos en la foto. Revisa que la bandeja llene la pantalla y que haya buena luz. Cuando esté lista, di: foto.');
         return;
       }
@@ -402,6 +412,8 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
       if (asistente) decir('No pudimos leer la foto. Inténtalo de nuevo.');
     }
     setOcupado('');
+    setEscaneo('');
+    URL.revokeObjectURL(vista);
   }
 
   // Le pide a la IA que mire solo los granos dudosos de la foto activa (máximo 36).
@@ -582,10 +594,21 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
 
   return (
     <div className="columna">
-      {ocupado && (
-        <div className="velo">
-          <div className="tarjeta">{ocupado}</div>
+      {ocupado && escaneo ? (
+        // Mientras se analiza: la foto de la muestra con una luz que la recorre. Dura lo que
+        // dura el análisis (menos de un segundo); Soyi pasa la lupa después, sobre el resultado.
+        <div className="velo escaneo" role="status" aria-live="polite">
+          <div className="escaneo-foto">
+            <img src={escaneo} alt="" />
+          </div>
+          <p className="escaneo-texto">{ocupado}</p>
         </div>
+      ) : (
+        ocupado && (
+          <div className="velo">
+            <div className="tarjeta">{ocupado}</div>
+          </div>
+        )
       )}
       <div className="pasos" aria-label={`Paso ${PASOS.indexOf(paso) + 1} de 4`}>
         {PASOS.map((p, k) => (
@@ -667,7 +690,8 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
               ))}
             </div>
           )}
-          <FotoMarcada url={toma.url} granos={toma.resultado.granos} animar seleccion={elegido} alTocar={setElegido} />
+          {/* Uno por viewport: con el asistente abierto, la lupa no aparece. */}
+          <FotoMarcada url={toma.url} granos={toma.resultado.granos} animar conSoyi={!asistente} seleccion={elegido} alTocar={setElegido} />
           <Leyenda />
           {granoElegido ? (
             <div className="tarjeta">

@@ -1,11 +1,18 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ChevronRight, ScanLine, Share2 } from 'lucide-react';
 import { supabase } from './supabase';
 import { cargarRecepciones, fuera, type Fila } from './Panel';
-import { enlaceBoleta } from './componentes';
+import { Cifra, enlaceBoleta } from './componentes';
 import { num } from './descuento';
 import { useAsistente, usePantalla } from './asistente';
 import type { Perfil } from './tipos';
+import { FrambuVivo, type ExpresionDeFrambu } from '@/components/marca/frambu-vivo';
+import type { FrambuVivo as Motor } from '@/components/marca/frambu-motor';
+import { cn } from '@/lib/utils';
+import { useRotacion } from '@/components/portada/rotacion';
+import { CON_MOVIMIENTO } from '@/components/portada/gsap';
+
+const CELULAR = '(max-width: 640px)';
 
 const promedio = (v: number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null);
 const productorDe = (f: Fila) => f.productor_texto?.trim() || 'Sin nombre';
@@ -92,6 +99,107 @@ export default function Inicio({ perfil }: { perfil: Perfil }) {
       .slice(0, 3);
   }, [validas]);
 
+  // Soyi, en la cabecera: su cara es el estado del día (regla en .agents/rules/marca.md).
+  const soyi = useRef<Motor | null>(null);
+  const animo: ExpresionDeFrambu = cargando ? 'pensando' : error ? 'triste' : !hoy.length ? 'dormido' : rechazadas ? 'atento' : 'feliz';
+  const animoActual = useRef(animo);
+  animoActual.current = animo;
+  const volver = useRef(0);
+  const ponerAnimo = useCallback(() => {
+    const a = animoActual.current;
+    // Feliz una vez y queda tranquilo; lo demás se sostiene mientras dure el estado.
+    soyi.current?.pedir(a, { sinFin: a !== 'feliz' });
+  }, []);
+  useEffect(ponerAnimo, [animo, ponerAnimo]);
+  // Un gesto pasa y vuelve la cara del estado.
+  const gesto = useCallback(
+    (clave: ExpresionDeFrambu) => {
+      if (!soyi.current) return;
+      soyi.current.pedir(clave);
+      clearTimeout(volver.current);
+      volver.current = window.setTimeout(ponerAnimo, 3600);
+    },
+    [ponerAnimo],
+  );
+  useEffect(() => () => clearTimeout(volver.current), []);
+  // Al abrirse el asistente, Soyi se va de la cabecera: el motor ya no existe.
+  useEffect(() => {
+    if (activo) soyi.current = null;
+  }, [activo]);
+
+  // Uno por viewport: mientras este Soyi se ve, el del logo de la barra se apaga (estilos.css).
+  const cajaSoyi = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = cajaSoyi.current;
+    const raiz = document.documentElement;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) raiz.dataset.soyiALaVista = '';
+      else delete raiz.dataset.soyiALaVista;
+    });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      delete raiz.dataset.soyiALaVista;
+    };
+  }, [activo]);
+
+  // Llegó un camión en vivo: sorpresa y el número resaltado un momento.
+  const camionesAntes = useRef<number | null>(null);
+  const [recien, setRecien] = useState(false);
+  useEffect(() => {
+    if (cargando) return;
+    const antes = camionesAntes.current;
+    camionesAntes.current = hoy.length;
+    if (antes == null || hoy.length <= antes) return;
+    gesto('sorpresa');
+    setRecien(true);
+    const t = window.setTimeout(() => setRecien(false), 2400);
+    return () => clearTimeout(t);
+  }, [hoy.length, cargando, gesto]);
+
+  // En el celular, las cifras van en un carrusel: avanza solo mientras se ve y se queda quieto
+  // en cuanto la persona lo mueve (DESIGN.md, «Lo que avanza solo, para al tocar»).
+  const carrusel = useRef<HTMLDivElement>(null);
+  const [esCelular, setEsCelular] = useState(() => matchMedia(CELULAR).matches);
+  useEffect(() => {
+    const m = matchMedia(CELULAR);
+    const f = () => setEsCelular(m.matches);
+    m.addEventListener('change', f);
+    return () => m.removeEventListener('change', f);
+  }, []);
+  const cantidad = rechazadas > 0 ? 6 : 5;
+  const rotacion = useRotacion(carrusel, cantidad, 3500, esCelular && !cargando);
+  const [enVista, setEnVista] = useState(0);
+  const tocado = useRef(false);
+  const llevarA = useCallback((i: number) => {
+    const el = carrusel.current;
+    const tarjeta = el?.children[i] as HTMLElement | undefined;
+    if (!el || !tarjeta) return;
+    el.scrollTo({ left: tarjeta.offsetLeft - parseFloat(getComputedStyle(el).paddingLeft), behavior: matchMedia(CON_MOVIMIENTO).matches ? 'smooth' : 'auto' });
+  }, []);
+  useEffect(() => {
+    if (esCelular && !rotacion.fijada) llevarA(rotacion.actual);
+  }, [rotacion.actual, rotacion.fijada, esCelular, llevarA]);
+  // Qué tarjeta quedó al frente; si la movió la persona, el carrusel deja de avanzar solo.
+  const alDeslizar = () => {
+    const el = carrusel.current;
+    if (!el) return;
+    const tarjetas = [...el.children] as HTMLElement[];
+    const borde = el.scrollLeft + parseFloat(getComputedStyle(el).paddingLeft);
+    let i = 0;
+    tarjetas.forEach((t, k) => {
+      if (Math.abs(t.offsetLeft - borde) < Math.abs(tarjetas[i].offsetLeft - borde)) i = k;
+    });
+    // La última no puede quedar a la izquierda: al llegar al final, es ella.
+    if (el.scrollLeft >= el.scrollWidth - el.clientWidth - 2) i = tarjetas.length - 1;
+    setEnVista(i);
+    if (tocado.current && !rotacion.fijada) rotacion.elegir(i);
+  };
+  const tocar = () => {
+    tocado.current = true;
+  };
+
   const resumen =
     `GranoScan · ${new Date().toLocaleDateString('es-BO')}\n` +
     `${plural(hoy.length, 'camión recibido', 'camiones recibidos')}, ${num(brutas)} t brutas y ${num(netas)} t netas.\n` +
@@ -141,19 +249,46 @@ export default function Inicio({ perfil }: { perfil: Perfil }) {
     alActivar: () => decir(`Hola, ${perfil.nombre}. ${hablado()} Dime qué necesitas. Por ejemplo: quiero escanear una muestra del productor tal.`),
   });
 
+  // Mientras carga, la forma de la cifra que viene.
+  const cifra = (valor: React.ReactNode) => (cargando ? <span className="pieza-hueso hueso-cifra" /> : valor);
+  const fecha = new Date().toLocaleDateString('es-BO', { weekday: 'long', day: 'numeric', month: 'long' });
+  const estadoDelDia = cargando
+    ? 'Estamos trayendo las recepciones.'
+    : error
+      ? 'No pudimos traer las recepciones.'
+      : !hoy.length
+        ? 'Todavía no llegó ningún camión.'
+        : `Van ${plural(hoy.length, 'camión', 'camiones')} y ${num(netas)} t netas` +
+          (rechazadas ? `; ${plural(rechazadas, 'carga rechazada pide', 'cargas rechazadas piden')} que la mires.` : '.');
+
   return (
     <div className="ancho inicio">
-      <div className="saludo">
-        <h2>
-          Tu acopio, <span className="pieza-resaltado">hoy</span>.
-        </h2>
-        <p className="tenue">
-          {new Date().toLocaleDateString('es-BO', { weekday: 'long', day: 'numeric', month: 'long' })} · {perfil.nombre}
-        </p>
-      </div>
-      {error && <p className="error">{error}</p>}
+      <header className="inicio-cabeza">
+        <div>
+          <h2>
+            Tu acopio, <span className="pieza-resaltado">hoy</span>.
+          </h2>
+          <p className="tenue">
+            <span className="inicio-fecha">{fecha}</span> · {perfil.nombre}. {estadoDelDia}
+          </p>
+        </div>
+        {/* Soyi dice cómo viene el día con la cara. Si el asistente está abierto, se va: uno por viewport. */}
+        {!activo && (
+          <div ref={cajaSoyi} className="inicio-soyi">
+            <FrambuVivo
+              lado={84}
+              clave="inicio"
+              alListo={(m) => {
+                soyi.current = m;
+                ponerAnimo();
+              }}
+            />
+          </div>
+        )}
+      </header>
+      {error && <p className="error">{error} Revisa la conexión e inténtalo de nuevo.</p>}
 
-      <a className="escanear" href="#/recepcion">
+      <a className="escanear" href="#/recepcion" onPointerEnter={() => gesto('feliz')} onFocus={() => gesto('feliz')}>
         <ScanLine size={30} strokeWidth={2} aria-hidden="true" />
         <span>
           <b>Escanear una muestra</b>
@@ -167,22 +302,34 @@ export default function Inicio({ perfil }: { perfil: Perfil }) {
         </button>
       )}
 
-      <div className="kpis seis">
-        <a className="tarjeta kpi" href="#/historial">
+      <div
+        ref={carrusel}
+        className="kpis seis carrusel"
+        onScroll={alDeslizar}
+        onPointerDown={tocar}
+        onTouchStart={tocar}
+        onWheel={tocar}
+        onKeyDown={tocar}
+      >
+        <a className={cn('tarjeta kpi', recien && 'recien')} href="#/historial">
           <small>Camiones hoy</small>
-          <strong>{hoy.length}</strong>
+          {cifra(
+            <strong>
+              <Cifra valor={hoy.length} decimales={0} />
+            </strong>,
+          )}
         </a>
         <a className="tarjeta kpi" href="#/panel">
           <small>Toneladas brutas</small>
-          <strong>{num(brutas)}</strong>
+          {cifra(<strong><Cifra valor={brutas} /></strong>)}
         </a>
         <a className="tarjeta kpi" href="#/panel">
           <small>Toneladas netas</small>
-          <strong>{num(netas)}</strong>
+          {cifra(<strong><Cifra valor={netas} /></strong>)}
         </a>
         <a className="tarjeta kpi" href="#/panel">
           <small>Descontado con respaldo</small>
-          <strong>{num(descontadas, 2)} t</strong>
+          {cifra(<strong><Cifra valor={descontadas} decimales={2} sufijo=" t" /></strong>)}
           <small>
             {descontadoUsd > 0 ? `US$ ${num(descontadoUsd, 0)} · ` : ''}
             {plural(conDescuento, 'camión', 'camiones')} con foto y conteo
@@ -190,100 +337,118 @@ export default function Inicio({ perfil }: { perfil: Perfil }) {
         </a>
         <a className="tarjeta kpi" href="#/panel">
           <small>Fuera de calidad</small>
-          <strong>{fueraHoy != null ? `${num(fueraHoy)} %` : '—'}</strong>
+          {cifra(<strong>{fueraHoy != null ? <Cifra valor={fueraHoy} sufijo=" %" /> : '—'}</strong>)}
         </a>
         {rechazadas > 0 && (
           <a className="tarjeta kpi pide" href="#/panel">
             <small>Cargas rechazadas</small>
-            <strong>{rechazadas}</strong>
+            <strong>
+              <Cifra valor={rechazadas} decimales={0} />
+            </strong>
           </a>
         )}
       </div>
 
+      {esCelular && (
+        <div className="carrusel-puntos">
+          {Array.from({ length: cantidad }, (_, i) => (
+            <button
+              key={i}
+              type="button"
+              aria-label={`Ver la cifra ${i + 1} de ${cantidad}`}
+              aria-current={i === enVista}
+              onClick={() => {
+                rotacion.elegir(i);
+                llevarA(i);
+              }}
+            />
+          ))}
+        </div>
+      )}
+
       {!cargando && !hoy.length && !error && <p className="vacio">Hoy todavía no llegó ningún camión.</p>}
 
-      <div className="rejilla">
-        <div>
+      <div className="inicio-fila">
+        <section className="tarjeta">
           <h3>Fuera de calidad, últimos 7 días</h3>
-          <div className="tarjeta">
-            <svg className="grafico" viewBox="0 0 280 120" role="img" aria-label="Porcentaje de grano fuera de calidad por día, últimos siete días">
-              {[0, 0.5, 1].map((p) => (
-                <line key={p} x1="0" x2="280" y1={92 - p * 76} y2={92 - p * 76} stroke="var(--regla)" strokeWidth="1" />
-              ))}
-              {semana.map((d, k) => {
-                const alto = d.valor != null ? Math.max(2, (d.valor / tope) * 76) : 0;
-                const x = 8 + k * 39;
-                return (
-                  <g key={k}>
-                    {d.valor != null && <rect x={x} y={92 - alto} width="26" height={alto} rx="3" fill="var(--tinta)" />}
+          {/* Barras en HTML: el texto queda de su tamaño aunque la tarjeta se estire. Eje en cero. */}
+          <div className="semana" role="img" aria-label="Porcentaje de grano fuera de calidad por día, últimos siete días">
+            {semana.map((d, k) => {
+              const esHoyBarra = k === semana.length - 1;
+              return (
+                <div key={k} className={cn('semana-dia', esHoyBarra && 'es-hoy')}>
+                  <div className="semana-pista">
                     {d.valor != null && (
-                      <text x={x + 13} y={92 - alto - 4} textAnchor="middle" fontSize="9.5" fill="var(--tinta)">
-                        {num(d.valor, 0)}
-                      </text>
+                      <>
+                        <span>{num(d.valor, 0)}</span>
+                        {/* Crece desde el eje, una barra tras otra (--k). */}
+                        <i style={{ height: `${Math.max(2, (d.valor / tope) * 100)}%`, ['--k' as string]: k }} />
+                      </>
                     )}
-                    <text x={x + 13} y="108" textAnchor="middle" fontSize="10" fill="var(--tinta)" opacity="0.7">
-                      {d.etiqueta}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
-            <p className="tenue">Promedio de cada día, en porcentaje. Sin barra: día sin recepciones.</p>
+                  </div>
+                  <small>{esHoyBarra ? 'hoy' : d.etiqueta}</small>
+                </div>
+              );
+            })}
           </div>
-        </div>
+          <p className="tenue">Promedio de cada día, en porcentaje. Sin barra: día sin recepciones.</p>
+        </section>
 
-        {aMirar.length > 0 && (
-          <div>
-            <h3>Productores a mirar</h3>
-            <div className="tarjeta lista">
-              {aMirar.map((p) => (
-                <a key={p.nombre} href="#/panel">
-                  <AlertTriangle size={18} strokeWidth={2} aria-hidden="true" />
+        {validas.length > 0 && (
+          <section className="tarjeta ultimas">
+            <div className="tarjeta-cabeza">
+              <h3>Últimas recepciones</h3>
+              <a href="#/historial">Ver todo</a>
+            </div>
+            <div className="lista">
+              {validas.slice(0, 5).map((f) => (
+                <a key={f.id} href={enlaceBoleta(f.codigo_publico)}>
                   <span>
-                    <b>{p.nombre}</b>
+                    <b>
+                      N.º {String(f.numero ?? '').padStart(6, '0')} · {f.placa || 'Sin placa'}
+                    </b>
                     <small>
-                      {num(p.fuera)} % fuera de calidad en {plural(p.camiones, 'camión', 'camiones')}, últimos 30 días
+                      {productorDe(f)} · {new Date(f.capturada_en).toLocaleString('es-BO', { dateStyle: 'short', timeStyle: 'short' })}
                     </small>
+                  </span>
+                  <span className={f.rechazada ? 'pastilla alerta' : Number(f.descuento_total) > 0 ? 'pastilla con' : 'pastilla sin'}>
+                    {f.rechazada ? 'Rechazada' : Number(f.descuento_total) > 0 ? `${num(Number(f.descuento_total))} %` : 'En tolerancia'}
                   </span>
                 </a>
               ))}
             </div>
-          </div>
+          </section>
         )}
       </div>
 
-      {validas.length > 0 && (
-        <>
-          <h3>Últimas recepciones</h3>
-          <div className="tarjeta lista">
-            {validas.slice(0, 5).map((f) => (
-              <a key={f.id} href={enlaceBoleta(f.codigo_publico)}>
+      {aMirar.length > 0 && (
+        <section className="tarjeta">
+          <h3>Productores a mirar</h3>
+          <div className="lista">
+            {aMirar.map((p) => (
+              <a key={p.nombre} href="#/panel">
                 <span>
-                  <b>
-                    N.º {String(f.numero ?? '').padStart(6, '0')} · {f.placa || 'Sin placa'}
-                  </b>
+                  <b>{p.nombre}</b>
                   <small>
-                    {productorDe(f)} · {new Date(f.capturada_en).toLocaleString('es-BO', { dateStyle: 'short', timeStyle: 'short' })}
+                    {num(p.fuera)} % fuera de calidad en {plural(p.camiones, 'camión', 'camiones')}, últimos 30 días
                   </small>
                 </span>
-                <span className={f.rechazada ? 'pastilla alerta' : Number(f.descuento_total) > 0 ? 'pastilla con' : 'pastilla sin'}>
-                  {f.rechazada ? 'Rechazada' : Number(f.descuento_total) > 0 ? `${num(Number(f.descuento_total))} %` : 'En tolerancia'}
-                </span>
+                <AlertTriangle size={18} strokeWidth={2} aria-hidden="true" />
               </a>
             ))}
           </div>
-          <div className="acciones">
-            <a className="boton sec chico" href="#/historial">
-              Ver todo el historial
-            </a>
-            <button className="boton sec chico con-icono" onClick={compartir}>
-              <Share2 size={16} strokeWidth={2} aria-hidden="true" />
-              Compartir el resumen de hoy
-            </button>
-          </div>
-          {copiado && <p className="aviso">{copiado}</p>}
-        </>
+        </section>
       )}
+
+      {hoy.length > 0 && (
+        <div className="acciones">
+          <button className="boton sec chico con-icono" onClick={compartir}>
+            <Share2 size={16} strokeWidth={2} aria-hidden="true" />
+            Compartir el resumen de hoy
+          </button>
+        </div>
+      )}
+      {copiado && <p className="aviso">{copiado}</p>}
     </div>
   );
 }
