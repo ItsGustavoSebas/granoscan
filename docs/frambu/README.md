@@ -1,7 +1,7 @@
 # Frambu vivo
 
-El personaje de la marca, en movimiento: el grano de soya con sombrero (en el código
-sigue llamándose `Frambu`). Las reglas están en `.agents/rules/marca.md`.
+El personaje de la marca, en movimiento: **Soyi**, el grano de soya con sombrero (en el
+código todavía se llama `Frambu`). Las reglas están en `.agents/rules/marca.md`.
 
 ## Dónde vive
 

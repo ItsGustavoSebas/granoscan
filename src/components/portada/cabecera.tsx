@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { Menu } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { LogoVivo } from "@/components/marca/logo-vivo"
@@ -9,7 +10,12 @@ import estilos from "@/components/portada/portada.module.css"
  * La barra fija: el logo, las anclas desde `lg` y la acción principal, que
  * nunca se esconde. Al bajar, papel translúcido con una regla abajo.
  */
-export function Cabecera() {
+export function Cabecera({
+  alAbrirMenu,
+}: {
+  /** Con sesión iniciada: el botón del menú lateral, a la izquierda del logo. */
+  alAbrirMenu?: () => void
+} = {}) {
   const [bajo, setBajo] = useState(false)
   // El Frambu del logo aparece cuando el grande de la entrada sale de la vista
   // por arriba: nunca hay dos a la vez.
@@ -67,6 +73,17 @@ export function Cabecera() {
       )}
     >
       <div className="mx-auto flex h-[72px] max-w-[1280px] items-center gap-2.5 px-4 sm:gap-8 sm:px-6 lg:px-10">
+        {alAbrirMenu && (
+          <button
+            type="button"
+            className="menu-boton"
+            onClick={alAbrirMenu}
+            aria-label="Menú"
+            aria-controls="menu-lateral"
+          >
+            <Menu size={24} strokeWidth={2} aria-hidden="true" />
+          </button>
+        )}
         <a href="#" className="text-[1.4rem]" aria-label="GranoScan, inicio">
           <LogoVivo conFrambu={conFrambu && hayLugar} />
         </a>

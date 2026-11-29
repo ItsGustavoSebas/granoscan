@@ -3,6 +3,7 @@ import { cargarRecepciones, filtrarPeriodo, fuera, SelectorPeriodo, type Fila } 
 import { enlaceBoleta } from './componentes';
 import { num } from './descuento';
 import { usePantalla } from './asistente';
+import { Plus } from 'lucide-react';
 
 // Historial de recepciones del acopio, pensado para el celular: tarjetas y un buscador.
 export default function Historial() {
@@ -68,6 +69,10 @@ export default function Historial() {
       <h2>
         Tus <span className="pieza-resaltado">recepciones</span>.
       </h2>
+      <a className="boton pri con-icono" href="#/recepcion">
+        <Plus size={20} strokeWidth={2.2} aria-hidden="true" />
+        Nueva recepción
+      </a>
       <SelectorPeriodo valor={periodo} alCambiar={setPeriodo} />
       <input id="buscar" value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar por placa, productor o número" />
       {error && <p className="error">{error}</p>}
@@ -75,10 +80,11 @@ export default function Historial() {
       {!cargando && !vistas.length && !error && (
         <p className="tenue">{filas.length ? 'Ninguna recepción coincide con la búsqueda o el periodo.' : 'Todavía no hay recepciones guardadas.'}</p>
       )}
-      {vistas.map((f) => {
+      {vistas.map((f, k) => {
         const fc = fuera(f);
         return (
-          <a key={f.id} className="tarjeta item" href={enlaceBoleta(f.codigo_publico)}>
+          // Entran una tras otra al cargar (--k), como hojas que se apoyan en la mesa.
+          <a key={f.id} className="tarjeta item entra" style={{ ['--k' as string]: k }} href={enlaceBoleta(f.codigo_publico)}>
             <div>
               <b>
                 N.º {String(f.numero ?? '').padStart(6, '0')} · {f.placa || 'Sin placa'}

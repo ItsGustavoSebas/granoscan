@@ -6,7 +6,7 @@
 //   2. la IA (función "asistente" de Supabase, con OpenAI), que entiende frases libres y elige acciones;
 //   3. si no hay IA (sin sesión, sin señal o sin clave), la pantalla decide qué hacer con lo dicho.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Mic, SendHorizontal, X } from 'lucide-react';
+import { Mic, SendHorizontal, Square, X } from 'lucide-react';
 import { FrambuVivo } from '@/components/marca/frambu-vivo';
 import type { FrambuVivo as MotorDeFrambu } from '@/components/marca/frambu-motor';
 import { supabase } from './supabase';
@@ -248,17 +248,19 @@ export function ProveedorAsistente({ children, visible }: { children: ReactNode;
       ? voz.problema
       : !SOPORTA_ESCUCHA
         ? 'Este navegador no permite dictado. Escribe lo que necesitas o usa los botones.'
-        : voz.escuchando
-          ? 'Te escucho…'
-          : voz.oido
-            ? 'Entendí:'
-            : 'Toca el micrófono y dime qué necesitas.';
+        : voz.callado
+          ? 'Micrófono apagado. Tócalo para hablar, o escribe abajo.'
+          : voz.escuchando
+            ? 'Te escucho… Toca el micrófono para apagarlo.'
+            : voz.oido
+              ? 'Entendí:'
+              : 'Toca el micrófono y dime qué necesitas.';
 
   return (
     <Contexto.Provider value={valor}>
       {children}
       {visible && !activo && (
-        <button className="asistente-boton" onClick={encender}>
+        <button className="asistente-boton" onClick={encender} aria-label="Guíame con la voz: dime qué necesitas">
           <span className="asistente-mic">
             <Mic size={22} strokeWidth={2} aria-hidden="true" />
           </span>
@@ -270,7 +272,7 @@ export function ProveedorAsistente({ children, visible }: { children: ReactNode;
       )}
       {visible && activo && (
         <section className="asistente" aria-label="Asistente de voz">
-          <button className="asistente-cerrar" onClick={() => setActivo(false)} aria-label="Apagar el asistente">
+          <button className="asistente-cerrar" onClick={() => setActivo(false)} aria-label="Cerrar el asistente y apagar el micrófono">
             <X size={18} strokeWidth={2} aria-hidden="true" />
           </button>
           <div className="asistente-dialogo">
@@ -326,14 +328,16 @@ export function ProveedorAsistente({ children, visible }: { children: ReactNode;
                 <SendHorizontal size={24} strokeWidth={2} aria-hidden="true" />
               </button>
             ) : (
+              // El micrófono es un interruptor: abierto, se apaga al tocarlo; apagado, escucha.
               <button
                 type="button"
-                className={voz.escuchando ? 'asistente-mic oyendo' : 'asistente-mic'}
-                onClick={voz.escuchar}
+                className={voz.escuchando ? 'asistente-mic oyendo' : voz.callado ? 'asistente-mic apagado' : 'asistente-mic'}
+                onClick={voz.callado || !SOPORTA_ESCUCHA ? voz.escuchar : voz.callar}
                 disabled={!SOPORTA_ESCUCHA}
-                aria-label="Hablar"
+                aria-label={voz.callado ? 'Hablar' : 'Apagar el micrófono'}
+                aria-pressed={!voz.callado}
               >
-                <Mic size={26} strokeWidth={2} aria-hidden="true" />
+                {voz.callado ? <Mic size={26} strokeWidth={2} aria-hidden="true" /> : <Square size={20} strokeWidth={2} fill="currentColor" aria-hidden="true" />}
               </button>
             )}
           </form>

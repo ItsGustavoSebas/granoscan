@@ -1,9 +1,10 @@
 # La marca
 
-La marca de GranoScan es **el grano de soya con sombrero de paja**, junto al nombre en
-Archivo extrabold. Desde el 29-nov-2026 reemplaza a la frambuesa de Venduo: usa el mismo
-motor y la cara en el mismo lugar, así que las catorce expresiones no cambiaron. **El
-nombre sigue pendiente**: en el código se llama `Frambu` hasta que el equipo elija uno.
+La marca de GranoScan es **Soyi**, el grano de soya con sombrero de paja, junto al
+nombre en Archivo extrabold. Desde el 29-nov-2026 reemplaza a la frambuesa de Venduo: usa
+el mismo motor y la cara en el mismo lugar, así que las catorce expresiones no cambiaron.
+En el código todavía se llama `Frambu` (componentes, archivos y tipos); en todo lo que
+se lee, es Soyi.
 
 ## Dónde vive
 
@@ -39,19 +40,55 @@ Lab)". No se quita.
 ## Las expresiones
 
 Quieto, Parpadeo, Mirando, Pensando, Feliz, Corazón, Triste, Sorpresa, Guiño, Dormido,
-Mareado, Boop, Atento y Atento a la izquierda. Se piden con
+Mareado, Boop, Lupa, Atento y Atento a la izquierda. «Lupa» es de GranoScan: Soyi
+sostiene una lupa (dibujada en `fuera`) y la mira. Se piden con
 `motor.pedir("feliz")`; con `pedir(clave, { sinFin: true })` se queda en bucle hasta que
 se pida otra.
 
 | Momento en GranoScan                | Expresión                     |
 | ----------------------------------- | ----------------------------- |
-| Llega a la landing                  | Cae y `guino`                 |
+| Llega a la landing                  | Cae, le cae el sombrero, `guino` |
 | Pasa por el botón principal         | `feliz`                       |
-| El cierre                           | `corazon`, sin fin            |
-| Mientras corre el análisis (app)    | `pensando`, sin fin           |
-| La boleta salió (app)               | `feliz`                       |
-| La foto no sirvió (app)             | `triste`, con el mensaje      |
-| Sin recepciones todavía (vacío)     | `dormido`                     |
+| El cierre de la landing             | `corazon`, sin fin            |
+| Mientras carga (app)                | `pensando`, sin fin           |
+| El resultado de la muestra (app)    | `lupa`: recorre la foto sobre el barrido |
+| Algo salió bien: la boleta, el día en orden | `feliz`, una vez      |
+| Algo pide que lo mires (app)        | `atento`, sin fin             |
+| Llegó una recepción nueva (app)     | `sorpresa` y vuelve a lo de antes |
+| No pudimos cargar / la foto no sirvió | `triste`, con el mensaje    |
+| Sin recepciones todavía (vacío)     | `dormido`, sin fin            |
+| Lo tocan                            | `boop` (lo pone el motor)     |
+
+## Soyi en la app: cuándo aparece
+
+Soyi no decora: **acompaña un estado**. Aparece en una pantalla de trabajo solo si esa
+pantalla tiene un estado que cambia y que se puede decir con una cara —esperar, estar en
+orden, pedir algo, no tener nada todavía, fallar—. Hoy eso pasa en dos lugares, más el
+logo de la barra:
+
+- **La cabecera de «Inicio»** (`src/Inicio.tsx`), al lado del titular. Su cara dice
+  cómo viene el día de un vistazo.
+- **El asistente de voz** (`src/asistente.tsx`): `atento` mientras escucha, `pensando`
+  mientras resuelve.
+- **El resultado de la recepción** (`FotoMarcada` con `conSoyi`): Soyi pasa la lupa
+  sobre la foto mientras aparecen los aros, en 1,9 s. El resultado ya está en pantalla:
+  no demora nada. Con el asistente abierto o con menos movimiento pedido, no aparece.
+- **El logo de la barra de la app** (`<Logo />` en `src/main.tsx`), quieto. Se apaga
+  mientras el Soyi de «Inicio» está a la vista (`data-soyi-a-la-vista`) o el asistente
+  está abierto.
+
+Lo que no se negocia:
+
+- **Nunca el corazón en la app.** `corazon` es solo para el cierre de la landing.
+- **Uno por viewport, también en la app.** Si el asistente está abierto, el Soyi de la
+  pantalla se va: queda el del asistente.
+- **Soyi no habla.** El texto lo dice GranoScan en primera persona del plural, al lado.
+  Su cara nunca es la única señal: lo que pide algo también va escrito y en la teja.
+- **No va** en tablas, formularios, la boleta pública (el diario) ni dentro de una
+  tarjeta de datos. No se usa como ícono ni como viñeta.
+- **El gesto que no viene de un estado lo pone la persona**: `boop` al tocarlo,
+  `mareado` si lo sacude. `feliz` al pasar por la acción principal.
+- Vuelve solo a la cara de su estado después de un gesto: el estado manda.
 
 ## El sombrero
 
