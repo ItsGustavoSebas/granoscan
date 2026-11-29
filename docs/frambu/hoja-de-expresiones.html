@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body {
+        margin: 0;
+        background: #f7f5f0;
+        font-family: system-ui, sans-serif;
+        color: #1d1c1a;
+      }
+      h1 {
+        font-size: 18px;
+        margin: 24px 28px 0;
+      }
+      .hoja {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 8px 12px;
+        padding: 16px 28px 28px;
+      }
+      .celda {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .celda svg {
+        width: 190px;
+        height: 190px;
+      }
+      .celda b {
+        font-size: 14px;
+      }
+      .celda span {
+        font-size: 11px;
+        opacity: 0.65;
+        text-align: center;
+        max-width: 180px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Frambu · hoja de expresiones (quieta)</h1>
+    <svg width="0" height="0" style="position: absolute">
+      <defs>
+        <g id="granos">
+          <circle cx="100" cy="84" r="26" />
+          <circle cx="76" cy="100" r="23" />
+          <circle cx="124" cy="100" r="23" />
+          <circle cx="62" cy="120" r="18" />
+          <circle cx="86" cy="122" r="24" />
+          <circle cx="114" cy="122" r="24" />
+          <circle cx="138" cy="120" r="18" />
+          <circle cx="80" cy="140" r="18" />
+          <circle cx="100" cy="146" r="22" />
+          <circle cx="120" cy="140" r="18" />
+        </g>
+        <g id="hojas">
+          <path d="M100 52C92 40 78 36 64 40C70 52 84 58 100 54Z" />
+          <path d="M100 52C108 40 122 36 136 40C130 52 116 58 100 54Z" />
+        </g>
+        <clipPath id="cuerpo"><use href="#granos" /></clipPath>
+        <filter id="suave" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="4" />
+        </filter>
+        <!-- Frambu D: capa oscura, borde de papel, dos tonos, hojas. Sin ojos. -->
+        <g id="fruta">
+          <g transform="translate(11 13)" fill="#8e0f42">
+            <use href="#granos" />
+          </g>
+          <g fill="#fdfcf9" stroke="#fdfcf9" stroke-width="10">
+            <use href="#granos" />
+          </g>
+          <g fill="#d0216a"><use href="#granos" /></g>
+          <g clip-path="url(#cuerpo)">
+            <circle cx="130" cy="152" r="64" fill="#a81450" />
+            <circle cx="90" cy="104" r="54" fill="#d0216a" />
+            <ellipse
+              cx="78"
+              cy="80"
+              rx="15"
+              ry="8"
+              fill="#ff7aa8"
+              transform="rotate(-35 78 80)"
+            />
+          </g>
+          <circle cx="64" cy="104" r="3" fill="#ffb3cc" />
+          <g fill="#fdfcf9" stroke="#fdfcf9" stroke-width="8">
+            <use href="#hojas" />
+          </g>
+          <path
+            d="M100 66V44"
+            stroke="#1d1c1a"
+            stroke-width="5"
+            stroke-linecap="round"
+          />
+          <g fill="#1d1c1a"><use href="#hojas" /></g>
+        </g>
+      </defs>
+    </svg>
+
+    <div class="hoja" id="hoja"></div>
+    <script>
+      const T = "#1d1c1a",
+        P = "#fdfcf9"
+      // Los ojos son de papel, como el borde: siempre cápsulas alargadas.
+      const O = P
+      const pildora = (x, y, w = 13, h = 24, giro = 0) =>
+        `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${w / 2}" fill="${O}"${giro ? ` transform="rotate(${giro} ${x + w / 2} ${y + h / 2})"` : ""}/>`
+      const linea = (d, w = 5.5) =>
+        `<path d="${d}" fill="none" stroke="${O}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`
+      const sombra = (rx = 52) =>
+        `<ellipse cx="100" cy="184" rx="${rx}" ry="7" fill="${T}" opacity=".1" filter="url(#suave)"/>`
+      const fruta = (t = "") => `<g transform="${t}"><use href="#fruta"/>`
+      const fin = `</g>`
+      // Una cápsula con párpado: el corte de arriba va de (x, y1) a (x+w, y2).
+      let n = 0
+      const conParpado = (x, y, w, h, y1, y2) => {
+        const id = `parpado${n++}`
+        return `<clipPath id="${id}"><polygon points="${x - 2},${y1} ${x + w + 2},${y2} ${x + w + 2},${y + h + 2} ${x - 2},${y + h + 2}"/></clipPath><g clip-path="url(#${id})">${pildora(x, y, w, h)}</g>`
+      }
+      const espiral = (cx, cy) =>
+        linea(
+          `M${cx} ${cy} m0 -1 a1 1 0 1 1 -1 2 a3 3 0 1 1 4 -4 a5.5 5.5 0 1 1 -8 7 a8 8 0 1 1 12 -10`,
+          3
+        )
+      const puntos = `<g fill="${T}"><circle cx="146" cy="70" r="3"/><circle cx="156" cy="60" r="4"/><circle cx="168" cy="47" r="5"/></g>`
+
+      const E = [
+        [
+          "Quieto",
+          "Su cara de siempre.",
+          sombra() + fruta() + pildora(83, 102) + pildora(110, 102) + fin,
+        ],
+        [
+          "Parpadeo",
+          "Cada tanto, un instante.",
+          sombra() +
+            fruta() +
+            linea("M84 115 H95") +
+            linea("M111 115 H122") +
+            fin,
+        ],
+        [
+          "Mirando",
+          "Sigue el puntero: los ojos y la cabeza giran.",
+          sombra(50) +
+            fruta("rotate(6 100 120) translate(4 0)") +
+            pildora(90, 98) +
+            pildora(116, 98) +
+            fin,
+        ],
+        [
+          "Pensando",
+          "La IA trabaja: mira arriba a un lado, los ojos se achican.",
+          sombra() +
+            fruta("rotate(-4 100 120)") +
+            pildora(90, 97, 12, 19) +
+            pildora(115, 97, 12, 19) +
+            puntos +
+            fin,
+        ],
+        [
+          "Feliz",
+          "Algo salió bien: un pedido, guardado.",
+          sombra() +
+            fruta() +
+            linea("M83 117 Q89.5 104 96 117") +
+            linea("M110 117 Q116.5 104 123 117") +
+            fin,
+        ],
+        [
+          "Corazón",
+          "Los ojos se juntan: primera venta.",
+          sombra() +
+            fruta() +
+            `<path d="M103 128 C88 118 84 108 90 102 C95 97 101 100 103 105 C105 100 111 97 116 102 C122 108 118 118 103 128Z" fill="${O}"/>` +
+            fin,
+        ],
+        [
+          "Triste",
+          "Algo falló: párpados caídos hacia afuera y se baja.",
+          sombra(56) +
+            fruta("translate(0 6) scale(1.04 0.96) translate(-4 4)") +
+            conParpado(83, 106, 13, 22, 116, 106) +
+            conParpado(110, 106, 13, 22, 106, 116) +
+            fin,
+        ],
+        [
+          "Sorpresa",
+          "Una alerta: los ojos se estiran y se separa del piso.",
+          sombra(44) +
+            fruta("translate(100 184) scale(0.96 1.06) translate(-100 -190)") +
+            pildora(82, 96, 14, 31) +
+            pildora(110, 96, 14, 31) +
+            fin,
+        ],
+        [
+          "Guiño",
+          "Pícaro: un ojo cerrado.",
+          sombra() +
+            fruta("rotate(-4 100 120)") +
+            pildora(83, 102) +
+            linea("M110 116 Q116.5 110 123 116") +
+            fin,
+        ],
+        [
+          "Dormido",
+          "Sin actividad: ojos cerrados, respira.",
+          sombra(48) +
+            fruta("translate(0 3) scale(1.02 0.98) translate(-2 2)") +
+            linea("M83 113 Q89.5 120 96 113") +
+            linea("M110 113 Q116.5 120 123 113") +
+            `<text x="138" y="70" font-family="system-ui" font-weight="800" font-size="14" fill="${T}">z</text><text x="150" y="56" font-family="system-ui" font-weight="800" font-size="10" fill="${T}" opacity=".7">z</text>` +
+            fin,
+        ],
+        [
+          "Mareado",
+          "Si lo sacudes o jalas las hojas.",
+          sombra() +
+            fruta("rotate(8 100 120)") +
+            espiral(89.5, 114) +
+            espiral(116.5, 114) +
+            fin,
+        ],
+        [
+          "Boop",
+          "Al tocarlo: se aplasta y rebota.",
+          sombra(60) +
+            fruta("translate(100 184) scale(1.14 0.84) translate(-100 -184)") +
+            linea("M84 108 L94 114 L84 120", 5) +
+            linea("M122 108 L112 114 L122 120", 5) +
+            fin,
+        ],
+      ]
+      document.getElementById("hoja").innerHTML = E.map(
+        ([n, d, c]) =>
+          `<div class="celda"><svg viewBox="0 0 200 200">${c}</svg><b>${n}</b><span>${d}</span></div>`
+      ).join("")
+    </script>
+  </body>
+</html>

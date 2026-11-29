@@ -1,0 +1,137 @@
+/*
+ * La landing: el cuaderno de recepción pasado en limpio.
+ * Papel, tinta y un bolígrafo frambuesa; muy de vez en cuando, resaltador.
+ *
+ * El papel, la tinta, la frambuesa y el resaltador son los de todo GranoScan (`src/styles/globals.css`); acá
+ * solo se suman los que usa la portada sola.
+ */
+
+.portada {
+  --hoja: #fdfcf9;
+  --boli: var(--senal);
+  --boli-suave: #fce4ee;
+  --boli-claro: #ff7aa8;
+  --regla: rgb(29 28 26 / 0.12);
+
+  position: relative;
+  min-height: 100svh;
+  overflow-x: clip;
+  background: var(--papel);
+  color: var(--tinta);
+  font-family: var(--fuente-geist), system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.portada ::selection {
+  background: var(--resaltador);
+  color: var(--tinta);
+}
+
+.portada :focus-visible {
+  outline: 2px solid var(--boli);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Fondo del html cuando la portada está montada — se aplica desde el useEffect del componente. */
+
+.titular {
+  font-family: var(--fuente-ancha), var(--fuente-archivo), sans-serif;
+  font-stretch: 100%;
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+
+.mano {
+  font-family: var(--fuente-mano), "Comic Sans MS", cursive;
+  color: var(--boli);
+  line-height: 1.25;
+}
+
+.resaltado {
+  background: linear-gradient(
+    100deg,
+    transparent 0.2em,
+    var(--resaltador) 0.3em,
+    var(--resaltador) calc(100% - 0.2em),
+    transparent calc(100% - 0.1em)
+  );
+  background-repeat: no-repeat;
+  background-size: 100% 0.62em;
+  background-position: 0 88%;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.cifras {
+  font-variant-numeric: tabular-nums;
+}
+
+.panel {
+  border: 1px solid var(--regla);
+  background: #ffffff;
+  box-shadow:
+    0 1px 2px rgb(29 28 26 / 0.05),
+    0 20px 50px -24px rgb(29 28 26 / 0.25);
+}
+
+.boton {
+  display: inline-flex;
+  min-height: 3.25rem;
+  align-items: center;
+  gap: 0.6rem;
+  border-radius: 9999px;
+  background: var(--tinta);
+  padding: 0 1.6rem;
+  color: var(--papel);
+  font-weight: 600;
+  font-size: 15.5px;
+  transition:
+    background-color 200ms ease,
+    transform 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.boton:hover {
+  background: var(--boli);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 30px -12px color-mix(in srgb, var(--boli) 60%, transparent);
+}
+
+.boton:active {
+  transform: translateY(0) scale(0.985);
+}
+
+
+.enlace {
+  display: inline-flex;
+  min-height: 3.25rem;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 500;
+  font-size: 15.5px;
+  text-decoration: underline;
+  text-decoration-color: rgb(29 28 26 / 0.3);
+  text-underline-offset: 0.3em;
+  transition: text-decoration-color 200ms ease;
+}
+
+.enlace:hover {
+  text-decoration-color: var(--boli);
+}
+
+/* Los trazos a mano se dibujan con stroke-dashoffset desde GSAP. */
+.trazo {
+  fill: none;
+  stroke: var(--boli);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.producto {
+  filter: drop-shadow(0 22px 26px rgb(29 28 26 / 0.22))
+    drop-shadow(0 4px 6px rgb(29 28 26 / 0.12));
+}

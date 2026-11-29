@@ -1,0 +1,96 @@
+# GranoScan — instrucciones para agentes
+
+Este archivo resume lo mismo que `CLAUDE.md` para Antigravity, Cursor, Codex y otros. **Si se cambia uno, se cambia el otro.** Las reglas completas están en `.agents/rules/` y las skills en `.agents/skills/`.
+
+Proyecto para el National Tech Hackathon Bolivia 2026 (Agroindustria y Logística). Departamental: 28-nov-2026. Final nacional: 4 al 6-dic-2026. Equipo de 3 personas en Santa Cruz.
+
+Responder siempre en español.
+
+## Qué es
+
+App web instalable (PWA) con la que el recibidor de un acopio fotografía una muestra de soya en una bandeja y obtiene el porcentaje de grano sano, quebrado, dañado, verde e impureza, el descuento y una boleta con QR. El acopio ve las recepciones en un panel.
+
+El cliente y el usuario es la empresa que recibe el grano (acopio, industria aceitera o cooperativa), no el productor. El producto se justifica por lo que le resuelve a esa empresa: un mismo criterio entre recibidores, auditoría con foto, respuesta a reclamos y datos por proveedor. La boleta con QR para el productor es un beneficio secundario.
+
+## Dónde está cada cosa
+
+- `PRD.md`: requisitos, arquitectura, plan por días, riesgos y preguntas abiertas. Leerlo antes de construir.
+- `docs/problematica.md`: respuestas del formulario de la problemática.
+- `videos/`: proyecto Remotion con los videos conceptuales (`GranoScan` y `CuboCarga`). Renderizar con `npx remotion render <Composición> --browser-executable=/usr/bin/chromium-browser --concurrency=3`. La narración se genera con `narr.py` (edge-tts).
+- `docs/paletas.html`: opciones de paleta de colores, publicadas en https://claude.ai/artifact/GSsrt2gK7xntQsMhHZtXAx
+- Informe de las 18 ideas, con fuentes: https://claude.ai/artifact/CM135xpGLXsB3xpyrzAfPJ
+- Videos ya renderizados: `~/Descargas/GranoScan.mp4` y `~/Descargas/CuboCarga.mp4`.
+
+## Reglas del proyecto
+
+- Sin LLM en el flujo de análisis: visión en el teléfono (OpenCV.js y ONNX Runtime Web). Costo por análisis: cero.
+- App móvil o web propia. No un bot de WhatsApp.
+- No inventar cifras ni empresas. Lo que no esté comprobado se marca como supuesto o «NO VERIFICADO».
+- La app reemplaza la inspección visual, no el calado ni la medición de humedad.
+- Un solo trabajo pesado a la vez en esta máquina (renders, entrenamientos, builds).
+- No subir nada a ningún servicio sin que se pida en ese momento.
+
+## Diseño
+
+**El sistema visual es el de Venduo, heredado tal cual** —papel, tinta, un solo color de
+señal (la frambuesa), resaltador, Archivo, Geist y Kalam, y Frambu como mascota— y
+adaptado a la recepción de grano. La paleta de `docs/paletas.html` quedó descartada por
+esta decisión; de ella solo siguen los colores de las clases del grano.
+
+| Archivo                            | Qué es                                                        |
+| ---------------------------------- | ------------------------------------------------------------- |
+| `DESIGN.md`                        | **La fuente del mundo visual.** Leerlo antes de diseñar       |
+| `PRODUCT.md`                       | Usuarios, propósito y principios, para `impeccable`           |
+| `.agents/rules/ui-styling.md`      | Lo que no se negocia y **cómo se arma una pantalla nueva**    |
+| `.agents/rules/marca.md`           | Frambu y el logo                                              |
+| `.impeccable/surfaces/landing.md`  | El contrato de dirección de la landing                        |
+| `docs/frambu/`                     | Cómo se usa Frambu vivo y sus prototipos                      |
+
+Para generar una vista desde un prompt: leer `DESIGN.md` y `ui-styling.md`, elegir el
+registro, reusar las piezas que ya existen, bocetar a 375 px, construir y mirarla a 375 y
+1280 px. Para una pantalla grande, el agente `disenador` primero.
+
+### Reglas
+
+- `.agents/rules/ui-styling.md`
+- `.agents/rules/marca.md`
+
+### Skills de diseño
+
+En `.claude/skills/`. Las propias (`pantalla-por-filas`) se editan en `.agents/skills/` y
+se copian con `npm run sync:agents`. Las de terceros no se editan; sus binarios no se
+versionan: quien clone corre `npx impeccable install`.
+
+| Skill                      | Para qué                                                | Origen               |
+| -------------------------- | ------------------------------------------------------- | -------------------- |
+| `impeccable`               | Diseñar, criticar, auditar y pulir                      | pbakaus/impeccable   |
+| `design-taste-frontend-v1` | Jerarquía, espaciado y tipografía de una pantalla nueva | leonxlnx/taste-skill |
+| `animate`                  | Construir una animación                                 | emilkowalski/skills  |
+| `review-animations`        | Criticar una animación existente                        | emilkowalski/skills  |
+| `ask-sonner`               | Avisos con Sonner                                       | emilkowalski/skills  |
+| `pantalla-por-filas`       | Crear o editar algo en el celular                       | propia               |
+
+Agentes en `.claude/agents/`: `disenador` (boceta sin código) y los cuatro de
+`impeccable` (`impeccable-documenter`, `-finish-reviewer`, `-asset-producer`,
+`-manual-edit-applier`).
+
+## Código
+
+Vite, React 19, TypeScript y Tailwind v4 (`PRD.md` §9). Alias `@/` → `src/`.
+
+| Comando              | Qué hace                                  |
+| -------------------- | ----------------------------------------- |
+| `npm run dev`        | Servidor de desarrollo                    |
+| `npm run typecheck`  | Tipos                                     |
+| `npm run build`      | Tipos y build de producción en `dist/`    |
+| `npm run sync:agents`| Copia las skills propias a `.claude/`     |
+
+- `src/styles/globals.css`: los tokens y las fuentes. `src/components/portada/`: la
+  landing. `src/components/marca/`: Frambu y el logo.
+- Los textos de la landing están en `src/components/portada/datos.ts`. Faltan el contacto
+  del cierre (`CONTACTO`) y el video renderizado (`VIDEO`).
+- Las capturas de Playwright van a `.playwright-mcp/`, que está ignorada.
+
+## Origen
+
+La investigación y la elección de la idea se hicieron el 15-nov-2026 en una sesión de Claude Code abierta en otro proyecto. Su transcripción se copió a este proyecto para poder retomarla con `claude --resume`.

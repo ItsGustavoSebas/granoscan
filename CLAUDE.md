@@ -28,6 +28,67 @@ El cliente y el usuario es la empresa que recibe el grano (acopio, industria ace
 - Un solo trabajo pesado a la vez en esta máquina (renders, entrenamientos, builds).
 - No subir nada a ningún servicio sin que se pida en ese momento.
 
+## Diseño
+
+**El sistema visual es el de Venduo, heredado tal cual** —papel, tinta, un solo color de
+señal (la frambuesa), resaltador, Archivo, Geist y Kalam, y Frambu como mascota— y
+adaptado a la recepción de grano. La paleta de `docs/paletas.html` quedó descartada por
+esta decisión; de ella solo siguen los colores de las clases del grano.
+
+| Archivo                            | Qué es                                                        |
+| ---------------------------------- | ------------------------------------------------------------- |
+| `DESIGN.md`                        | **La fuente del mundo visual.** Leerlo antes de diseñar       |
+| `PRODUCT.md`                       | Usuarios, propósito y principios, para `impeccable`           |
+| `.agents/rules/ui-styling.md`      | Lo que no se negocia y **cómo se arma una pantalla nueva**    |
+| `.agents/rules/marca.md`           | Frambu y el logo                                              |
+| `.impeccable/surfaces/landing.md`  | El contrato de dirección de la landing                        |
+| `docs/frambu/`                     | Cómo se usa Frambu vivo y sus prototipos                      |
+
+Para generar una vista desde un prompt: leer `DESIGN.md` y `ui-styling.md`, elegir el
+registro, reusar las piezas que ya existen, bocetar a 375 px, construir y mirarla a 375 y
+1280 px. Para una pantalla grande, el agente `disenador` primero.
+
+### Reglas
+
+@.agents/rules/ui-styling.md
+@.agents/rules/marca.md
+
+### Skills de diseño
+
+En `.claude/skills/`. Las propias (`pantalla-por-filas`) se editan en `.agents/skills/` y
+se copian con `npm run sync:agents`. Las de terceros no se editan; sus binarios no se
+versionan: quien clone corre `npx impeccable install`.
+
+| Skill                      | Para qué                                                | Origen               |
+| -------------------------- | ------------------------------------------------------- | -------------------- |
+| `impeccable`               | Diseñar, criticar, auditar y pulir                      | pbakaus/impeccable   |
+| `design-taste-frontend-v1` | Jerarquía, espaciado y tipografía de una pantalla nueva | leonxlnx/taste-skill |
+| `animate`                  | Construir una animación                                 | emilkowalski/skills  |
+| `review-animations`        | Criticar una animación existente                        | emilkowalski/skills  |
+| `ask-sonner`               | Avisos con Sonner                                       | emilkowalski/skills  |
+| `pantalla-por-filas`       | Crear o editar algo en el celular                       | propia               |
+
+Agentes en `.claude/agents/`: `disenador` (boceta sin código) y los cuatro de
+`impeccable` (`impeccable-documenter`, `-finish-reviewer`, `-asset-producer`,
+`-manual-edit-applier`).
+
+## Código
+
+Vite, React 19, TypeScript y Tailwind v4 (`PRD.md` §9). Alias `@/` → `src/`.
+
+| Comando              | Qué hace                                  |
+| -------------------- | ----------------------------------------- |
+| `npm run dev`        | Servidor de desarrollo                    |
+| `npm run typecheck`  | Tipos                                     |
+| `npm run build`      | Tipos y build de producción en `dist/`    |
+| `npm run sync:agents`| Copia las skills propias a `.claude/`     |
+
+- `src/styles/globals.css`: los tokens y las fuentes. `src/components/portada/`: la
+  landing. `src/components/marca/`: Frambu y el logo.
+- Los textos de la landing están en `src/components/portada/datos.ts`. Faltan el contacto
+  del cierre (`CONTACTO`) y el video renderizado (`VIDEO`).
+- Las capturas de Playwright van a `.playwright-mcp/`, que está ignorada.
+
 ## Origen
 
 La investigación y la elección de la idea se hicieron el 15-nov-2026 en una sesión de Claude Code abierta en otro proyecto. Su transcripción se copió a este proyecto para poder retomarla con `claude --resume`.

@@ -1,0 +1,6 @@
+{
+  "comentario": "Generado por scripts/sync-agent-config.mjs. No editar. Lista las skills que el script administra; lo que no está acá no se toca.",
+  "managed": [
+    "pantalla-por-filas"
+  ]
+}
