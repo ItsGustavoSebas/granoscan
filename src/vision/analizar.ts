@@ -280,6 +280,28 @@ export function analizarPixeles(data: ArrayLike<number>, w: number, h: number): 
   return { ancho: w, alto: h, granos, conteo, porcentajes, total, dudosos, versionModelo: VERSION_MODELO };
 }
 
+// Resume una o varias fotos de la misma muestra: conteo y porcentaje por clase, ponderado por área.
+// Se usa al juntar varias fotos y al recalcular después de una corrección manual.
+export function resumir(listas: Grano[][]) {
+  const conteo: Record<Clase, number> = { sano: 0, quebrado: 0, danado: 0, verde: 0, impureza: 0 };
+  const areas: Record<Clase, number> = { sano: 0, quebrado: 0, danado: 0, verde: 0, impureza: 0 };
+  let dudosos = 0;
+  for (const granos of listas) {
+    for (const g of granos) {
+      conteo[g.clase] += g.n;
+      areas[g.clase] += g.area;
+      if (g.confianza < 0.7) dudosos += g.n;
+    }
+  }
+  const areaTotal = Object.values(areas).reduce((a, b) => a + b, 0);
+  const porcentajes: Record<Clase, number> = { sano: 0, quebrado: 0, danado: 0, verde: 0, impureza: 0 };
+  if (areaTotal > 0) {
+    for (const k of Object.keys(areas) as Clase[]) porcentajes[k] = Math.round((areas[k] / areaTotal) * 1000) / 10;
+  }
+  const total = Object.values(conteo).reduce((a, b) => a + b, 0);
+  return { conteo, porcentajes, total, dudosos };
+}
+
 // Lee una foto (de la cámara o de la galería), la reduce y la analiza.
 // Devuelve también el JPEG reducido, que es el que se guarda como respaldo.
 export async function analizarImagen(archivo: Blob): Promise<{ resultado: Resultado; jpeg: Blob }> {

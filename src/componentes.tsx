@@ -4,36 +4,75 @@ import { CLASES, COLOR, NOMBRE, type Clase, type Grano } from './tipos';
 import { dibujar } from './vision/dibujar';
 import { num } from './descuento';
 
-// Foto con los defectos marcados. Si "animar" es verdadero, hace el barrido de escaneo.
-export function FotoMarcada({ url, granos, animar = false }: { url: string; granos: Grano[]; animar?: boolean }) {
+// Foto con los defectos marcados. Con "animar" hace el barrido de escaneo al cargar.
+// Con "alTocar" deja elegir un grano tocándolo; "seleccion" es el índice del grano elegido.
+export function FotoMarcada({
+  url, granos, animar = false, seleccion = -1, alTocar,
+}: {
+  url: string; granos: Grano[]; animar?: boolean; seleccion?: number; alTocar?: (indice: number) => void;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const img = useRef<HTMLImageElement | null>(null);
+  const animando = useRef(false);
+  const actual = useRef({ granos, seleccion });
+  actual.current = { granos, seleccion };
+
   useEffect(() => {
     let cuadro = 0;
     let vivo = true;
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
+    img.current = null;
+    const i = new Image();
+    i.crossOrigin = 'anonymous';
+    i.onload = () => {
       const lienzo = ref.current;
       if (!lienzo || !vivo) return;
-      lienzo.width = img.naturalWidth;
-      lienzo.height = img.naturalHeight;
-      if (!animar) return dibujar(lienzo, img, granos, 1);
+      lienzo.width = i.naturalWidth;
+      lienzo.height = i.naturalHeight;
+      img.current = i;
+      if (!animar) return dibujar(lienzo, i, actual.current.granos, 1, actual.current.seleccion);
+      animando.current = true;
       const inicio = performance.now();
       const paso = (t: number) => {
         if (!vivo) return;
         const avance = Math.min(1, (t - inicio) / 1400);
-        dibujar(lienzo, img, granos, avance);
+        dibujar(lienzo, i, actual.current.granos, avance, actual.current.seleccion);
         if (avance < 1) cuadro = requestAnimationFrame(paso);
+        else animando.current = false;
       };
       cuadro = requestAnimationFrame(paso);
     };
-    img.src = url;
+    i.src = url;
     return () => {
       vivo = false;
+      animando.current = false;
       cancelAnimationFrame(cuadro);
     };
-  }, [url, granos, animar]);
-  return <canvas ref={ref} className="foto" />;
+  }, [url, animar]);
+
+  // Si cambian los granos (una corrección) o la selección, se redibuja sin repetir la animación.
+  useEffect(() => {
+    if (ref.current && img.current && !animando.current) dibujar(ref.current, img.current, granos, 1, seleccion);
+  }, [granos, seleccion]);
+
+  function tocar(e: React.MouseEvent<HTMLCanvasElement>) {
+    if (!alTocar) return;
+    const caja = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - caja.left) / caja.width;
+    const y = (e.clientY - caja.top) / caja.height;
+    const proporcion = caja.height / caja.width;
+    let mejor = -1;
+    let dMejor = Infinity;
+    granos.forEach((g, k) => {
+      const d = Math.hypot(g.x - x, (g.y - y) * proporcion);
+      if (d < Math.max(g.r * 1.6, 0.035) && d < dMejor) {
+        dMejor = d;
+        mejor = k;
+      }
+    });
+    alTocar(mejor);
+  }
+
+  return <canvas ref={ref} className={alTocar ? 'foto tocable' : 'foto'} onClick={tocar} />;
 }
 
 export function Barras({ porcentajes }: { porcentajes: Record<Clase, number> }) {
@@ -85,12 +124,16 @@ export interface DatosBoleta {
   descuento_total: number | null;
   granos_total: number | null;
   porcentajes: Record<Clase, number>;
+  rechazo?: string | null;
+  anulada?: string | null; // motivo de la anulación
 }
 
 export function Boleta({ d, children }: { d: DatosBoleta; children?: React.ReactNode }) {
   const fuera = 100 - (d.porcentajes.sano ?? 0);
   return (
     <>
+      {d.anulada != null && <p className="error"><b>Boleta anulada.</b> {d.anulada}</p>}
+      {d.rechazo && <p className="error"><b>Carga rechazada.</b> {d.rechazo}</p>}
       <div className="tarjeta">
         <Fila a="Boleta" b={d.numero != null ? `N.º ${String(d.numero).padStart(6, '0')}` : 'Sin guardar'} />
         {d.acopio && <Fila a="Acopio" b={d.acopio} />}

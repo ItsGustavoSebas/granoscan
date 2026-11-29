@@ -40,6 +40,14 @@ export async function exportarPdf(d: DatosBoleta, enlace: string | null, lienzo:
   ];
   y += 12;
   doc.setFontSize(11);
+  for (const aviso of [d.anulada != null ? `BOLETA ANULADA. ${d.anulada}` : '', d.rechazo ? `CARGA RECHAZADA. ${d.rechazo}` : '']) {
+    if (!aviso) continue;
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(180, 35, 24);
+    const lineas = doc.splitTextToSize(aviso, 135);
+    doc.text(lineas, 15, y);
+    y += lineas.length * 5.5 + 2;
+  }
   for (const [a, b] of filas) {
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(90, 90, 90);

@@ -46,6 +46,7 @@ export interface Regla {
   factor: 'quebrado' | 'danado' | 'verde' | 'impureza' | 'humedad';
   tolerancia: number;
   descuento_por_punto: number;
+  rechazo_desde?: number | null;
 }
 
 export interface Perfil {

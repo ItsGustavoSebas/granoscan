@@ -2,7 +2,7 @@ import { COLOR, type Grano } from '../tipos';
 
 // Dibuja la foto y un aro de color sobre cada defecto. El grano sano no se marca.
 // "avance" va de 0 a 1 y sirve para la animación de escaneo de izquierda a derecha.
-export function dibujar(lienzo: HTMLCanvasElement, foto: CanvasImageSource, granos: Grano[], avance = 1) {
+export function dibujar(lienzo: HTMLCanvasElement, foto: CanvasImageSource, granos: Grano[], avance = 1, seleccion = -1) {
   const w = lienzo.width;
   const h = lienzo.height;
   const ctx = lienzo.getContext('2d')!;
@@ -17,6 +17,15 @@ export function dibujar(lienzo: HTMLCanvasElement, foto: CanvasImageSource, gran
     ctx.stroke();
   }
   ctx.setLineDash([]);
+  // Grano elegido para corregir: aro blanco grueso, aunque sea sano.
+  const sel = granos[seleccion];
+  if (sel) {
+    ctx.beginPath();
+    ctx.arc(sel.x * w, sel.y * h, Math.max(8, sel.r * w * 1.25), 0, Math.PI * 2);
+    ctx.lineWidth = Math.max(4, w / 160);
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+  }
   if (avance < 1) {
     const x = avance * w;
     const luz = ctx.createLinearGradient(x - w * 0.08, 0, x, 0);

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from './supabase';
 import { num } from './descuento';
-import { enlaceBoleta } from './componentes';
+import { Barras, enlaceBoleta } from './componentes';
+import { CLASES, type Clase, type Perfil } from './tipos';
 
 export interface Fila {
   id: string;
@@ -12,8 +13,12 @@ export interface Fila {
   peso_bruto_t: number | null;
   capturada_en: string;
   codigo_publico: string;
+  estado: 'confirmada' | 'anulada';
+  rechazada: boolean;
+  motivo_anulacion: string | null;
   usuarios: { nombre: string } | null;
   resultados: { clase: string; porcentaje: number }[];
+  fotos: { correcciones: { id: string }[] }[];
 }
 
 export const fuera = (f: Fila) => {
@@ -22,14 +27,55 @@ export const fuera = (f: Fila) => {
 };
 
 const promedio = (v: number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null);
+const productorDe = (f: Fila) => f.productor_texto?.trim() || 'Sin nombre';
+const correccionesDe = (f: Fila) => f.fotos.reduce((a, x) => a + (x.correcciones?.length ?? 0), 0);
+
+// Umbrales de las alertas, en puntos porcentuales de grano fuera de calidad.
+const DESVIO_RECEPCION = 8;
+const DESVIO_RECIBIDOR = 5;
+const MUCHAS_CORRECCIONES = 5;
+
+export async function cargarRecepciones(): Promise<{ filas: Fila[]; error: string }> {
+  if (!supabase) return { filas: [], error: 'Falta la conexión con Supabase.' };
+  const { data, error } = await supabase
+    .from('recepciones')
+    .select(
+      'id, numero, placa, productor_texto, descuento_total, peso_bruto_t, capturada_en, codigo_publico, estado, rechazada, motivo_anulacion, usuarios!recepciones_usuario_id_fkey(nombre), resultados(clase, porcentaje), fotos(correcciones(id))',
+    )
+    .in('estado', ['confirmada', 'anulada'])
+    .order('capturada_en', { ascending: false })
+    .limit(500);
+  if (error) return { filas: [], error: 'No se pudieron cargar las recepciones: ' + error.message };
+  return { filas: (data ?? []) as unknown as Fila[], error: '' };
+}
+
+// Descarga las recepciones como CSV, para abrirlas en Excel.
+export function exportarCsv(filas: Fila[]) {
+  const celda = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const coma = (v: unknown) => String(v ?? '').replace('.', ',');
+  const lineas = [
+    ['numero', 'fecha', 'estado', 'placa', 'productor', 'recibidor', 'peso_bruto_t', 'fuera_de_calidad', 'descuento', 'rechazada', ...CLASES].join(';'),
+    ...filas.map((f) => {
+      const fc = fuera(f);
+      return [
+        f.numero, new Date(f.capturada_en).toLocaleString('es-BO'), f.estado, f.placa, f.productor_texto, f.usuarios?.nombre,
+        coma(f.peso_bruto_t), fc != null ? coma(fc.toFixed(1)) : '', coma(f.descuento_total), f.rechazada ? 'sí' : 'no',
+        ...CLASES.map((c) => coma(f.resultados.find((r) => r.clase === c)?.porcentaje)),
+      ].map(celda).join(';');
+    }),
+  ];
+  const url = URL.createObjectURL(new Blob(['﻿' + lineas.join('\n')], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `recepciones-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
 
 // Agrupa las recepciones por una clave (recibidor o productor) y saca promedios.
 function agrupar(filas: Fila[], clave: (f: Fila) => string) {
   const grupos = new Map<string, Fila[]>();
-  for (const f of filas) {
-    const k = clave(f);
-    grupos.set(k, [...(grupos.get(k) ?? []), f]);
-  }
+  for (const f of filas) grupos.set(clave(f), [...(grupos.get(clave(f)) ?? []), f]);
   return [...grupos.entries()]
     .map(([nombre, g]) => ({
       nombre,
@@ -40,113 +86,183 @@ function agrupar(filas: Fila[], clave: (f: Fila) => string) {
     .sort((a, b) => b.camiones - a.camiones);
 }
 
-export async function cargarRecepciones(): Promise<{ filas: Fila[]; error: string }> {
-  if (!supabase) return { filas: [], error: 'Falta la conexión con Supabase.' };
-  const { data, error } = await supabase
-    .from('recepciones')
-    .select('id, numero, placa, productor_texto, descuento_total, peso_bruto_t, capturada_en, codigo_publico, usuarios(nombre), resultados(clase, porcentaje)')
-    .eq('estado', 'confirmada')
-    .order('capturada_en', { ascending: false })
-    .limit(300);
-  if (error) return { filas: [], error: 'No se pudieron cargar las recepciones: ' + error.message };
-  return { filas: (data ?? []) as unknown as Fila[], error: '' };
+// Alertas por recepción: se aleja del promedio de su productor, o tiene muchas correcciones manuales.
+function alertasDe(filas: Fila[]) {
+  const mapa = new Map<string, string>();
+  for (const f of filas) {
+    const motivos: string[] = [];
+    const fc = fuera(f);
+    const otras = filas.filter((o) => o.id !== f.id && productorDe(o) === productorDe(f)).map(fuera).filter((x): x is number => x != null);
+    const ref = promedio(otras);
+    if (fc != null && ref != null && otras.length >= 2 && Math.abs(fc - ref) > DESVIO_RECEPCION) {
+      motivos.push(`${num(Math.abs(fc - ref))} puntos ${fc > ref ? 'por encima' : 'por debajo'} del promedio de este productor`);
+    }
+    const n = correccionesDe(f);
+    if (n >= MUCHAS_CORRECCIONES) motivos.push(`${n} granos corregidos a mano`);
+    if (motivos.length) mapa.set(f.id, motivos.join('; '));
+  }
+  return mapa;
 }
 
-// Descarga las recepciones como CSV, para abrirlas en Excel.
-export function exportarCsv(filas: Fila[]) {
-  const celda = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const lineas = [
-    ['numero', 'fecha', 'placa', 'productor', 'recibidor', 'peso_bruto_t', 'fuera_de_calidad', 'descuento', 'sano', 'quebrado', 'danado', 'verde', 'impureza'].join(';'),
-    ...filas.map((f) => {
-      const p = (c: string) => String(f.resultados.find((r) => r.clase === c)?.porcentaje ?? '').replace('.', ',');
-      const fc = fuera(f);
-      return [
-        f.numero, new Date(f.capturada_en).toLocaleString('es-BO'), f.placa, f.productor_texto, f.usuarios?.nombre,
-        String(f.peso_bruto_t ?? '').replace('.', ','), fc != null ? fc.toFixed(1).replace('.', ',') : '',
-        String(f.descuento_total ?? '').replace('.', ','), p('sano'), p('quebrado'), p('danado'), p('verde'), p('impureza'),
-      ].map(celda).join(';');
-    }),
-  ];
-  const url = URL.createObjectURL(new Blob(['\ufeff' + lineas.join('\n')], { type: 'text/csv;charset=utf-8' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `recepciones-${new Date().toISOString().slice(0, 10)}.csv`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
+const PERIODOS = [
+  { clave: 'hoy', nombre: 'Hoy', dias: 0 },
+  { clave: '7', nombre: 'Últimos 7 días', dias: 7 },
+  { clave: '30', nombre: 'Últimos 30 días', dias: 30 },
+  { clave: 'todo', nombre: 'Todo', dias: -1 },
+];
+
+export function filtrarPeriodo(filas: Fila[], clave: string) {
+  const p = PERIODOS.find((x) => x.clave === clave) ?? PERIODOS[3];
+  if (p.dias < 0) return filas;
+  const desde = new Date();
+  desde.setHours(0, 0, 0, 0);
+  desde.setDate(desde.getDate() - p.dias);
+  return filas.filter((f) => new Date(f.capturada_en) >= desde);
 }
 
-export default function Panel() {
-  const [filas, setFilas] = useState<Fila[]>([]);
+export function SelectorPeriodo({ valor, alCambiar }: { valor: string; alCambiar: (v: string) => void }) {
+  return (
+    <select id="periodo" value={valor} onChange={(e) => alCambiar(e.target.value)} aria-label="Periodo">
+      {PERIODOS.map((p) => (
+        <option key={p.clave} value={p.clave}>
+          {p.nombre}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+export default function Panel({ perfil }: { perfil: Perfil }) {
+  const [todas, setTodas] = useState<Fila[]>([]);
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(true);
+  const [periodo, setPeriodo] = useState('todo');
+  const [productorVisto, setProductorVisto] = useState<string | null>(null);
+  const [porAnular, setPorAnular] = useState<Fila | null>(null);
+  const [motivo, setMotivo] = useState('');
+  const [anulando, setAnulando] = useState(false);
+  const esJefe = perfil.rol === 'jefe';
 
   async function cargar() {
     const r = await cargarRecepciones();
     setError(r.error);
-    if (!r.error) setFilas(r.filas);
+    if (!r.error) setTodas(r.filas);
     setCargando(false);
   }
 
   useEffect(() => {
     if (!supabase) return;
     cargar();
-    // Tiempo real: cuando entra una recepción nueva, se vuelve a cargar la lista.
+    // Tiempo real: cuando entra o cambia una recepción, se vuelve a cargar la lista.
     const canal = supabase
       .channel('panel-recepciones')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'recepciones' }, () => setTimeout(cargar, 1200))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'recepciones' }, () => setTimeout(cargar, 1500))
       .subscribe();
     return () => {
       supabase!.removeChannel(canal);
     };
   }, []);
 
-  const hoy = useMemo(() => {
-    const d = new Date().toDateString();
-    return filas.filter((f) => new Date(f.capturada_en).toDateString() === d);
-  }, [filas]);
-  const toneladas = hoy.reduce((a, f) => a + Number(f.peso_bruto_t ?? 0), 0);
-  const fueraHoy = promedio(hoy.map(fuera).filter((x): x is number => x != null));
-  const porRecibidor = useMemo(() => agrupar(filas, (f) => f.usuarios?.nombre ?? 'Sin nombre'), [filas]);
-  const porProductor = useMemo(() => agrupar(filas, (f) => f.productor_texto?.trim() || 'Sin nombre'), [filas]);
+  const filas = useMemo(() => filtrarPeriodo(todas, periodo), [todas, periodo]);
+  const validas = useMemo(() => filas.filter((f) => f.estado === 'confirmada'), [filas]);
+  const toneladas = validas.reduce((a, f) => a + Number(f.peso_bruto_t ?? 0), 0);
+  const fueraMedia = promedio(validas.map(fuera).filter((x): x is number => x != null));
+  const rechazadas = validas.filter((f) => f.rechazada).length;
+  const porRecibidor = useMemo(() => agrupar(validas, (f) => f.usuarios?.nombre ?? 'Sin nombre'), [validas]);
+  const porProductor = useMemo(() => agrupar(validas, productorDe), [validas]);
+  const alertas = useMemo(() => alertasDe(validas), [validas]);
+
+  async function anular() {
+    if (!supabase || !porAnular || !motivo.trim()) return;
+    setAnulando(true);
+    const { error } = await supabase
+      .from('recepciones')
+      .update({ estado: 'anulada', motivo_anulacion: motivo.trim(), anulada_en: new Date().toISOString(), anulada_por: perfil.id })
+      .eq('id', porAnular.id);
+    setAnulando(false);
+    if (error) return setError('No se pudo anular la recepción: ' + error.message);
+    setPorAnular(null);
+    setMotivo('');
+    cargar();
+  }
 
   return (
     <div className="ancho">
-      <h2>
-        Panel del acopio <span className="chip">En vivo</span>
-      </h2>
+      {anulando && (
+        <div className="velo">
+          <div className="tarjeta">Anulando la recepción…</div>
+        </div>
+      )}
+      <div className="barra-titulo">
+        <h2>
+          Panel del acopio <span className="chip">En vivo</span>
+        </h2>
+        <div className="acciones">
+          <SelectorPeriodo valor={periodo} alCambiar={setPeriodo} />
+          {esJefe && (
+            <a className="boton sec chico" href="#/descuentos">
+              Tabla de descuentos
+            </a>
+          )}
+          <button className="boton sec chico" onClick={() => exportarCsv(filas)} disabled={!filas.length}>
+            Exportar a Excel (CSV)
+          </button>
+        </div>
+      </div>
       {error && <p className="error">{error}</p>}
-      <div className="kpis">
+
+      <div className="kpis cuatro">
         <div className="tarjeta kpi">
-          <small>Camiones hoy</small>
-          <strong>{hoy.length}</strong>
+          <small>Camiones</small>
+          <strong>{validas.length}</strong>
         </div>
         <div className="tarjeta kpi">
-          <small>Toneladas hoy</small>
+          <small>Toneladas</small>
           <strong>{num(toneladas)}</strong>
         </div>
         <div className="tarjeta kpi">
-          <small>Fuera de calidad hoy</small>
-          <strong>{fueraHoy != null ? `${num(fueraHoy)} %` : '—'}</strong>
+          <small>Fuera de calidad</small>
+          <strong>{fueraMedia != null ? `${num(fueraMedia)} %` : '—'}</strong>
+        </div>
+        <div className="tarjeta kpi">
+          <small>Para revisar</small>
+          <strong className={alertas.size ? 'acento' : ''}>{alertas.size}</strong>
+          <small>{rechazadas} rechazadas</small>
         </div>
       </div>
 
+      {alertas.size > 0 && (
+        <>
+          <h3>Recepciones para revisar</h3>
+          <div className="tarjeta lista-alertas">
+            {validas
+              .filter((f) => alertas.has(f.id))
+              .map((f) => (
+                <a key={f.id} href={enlaceBoleta(f.codigo_publico)}>
+                  <b>
+                    N.º {f.numero} · {f.placa || 'Sin placa'} · {productorDe(f)}
+                  </b>
+                  <span>{alertas.get(f.id)}</span>
+                </a>
+              ))}
+          </div>
+        </>
+      )}
+
       <div className="rejilla">
-        <Comparacion titulo="Por recibidor" filas={porRecibidor} />
-        <Comparacion titulo="Por productor" filas={porProductor} />
+        <Comparacion titulo="Por recibidor" filas={porRecibidor} mediaGeneral={fueraMedia} />
+        <Comparacion titulo="Por productor" filas={porProductor} alElegir={setProductorVisto} />
       </div>
 
+      {productorVisto && <FichaProductor nombre={productorVisto} filas={validas.filter((f) => productorDe(f) === productorVisto)} alCerrar={() => setProductorVisto(null)} />}
+
       <h3>Recepciones</h3>
-      <div>
-        <button className="boton sec chico" onClick={() => exportarCsv(filas)} disabled={!filas.length}>
-          Exportar a Excel (CSV)
-        </button>
-      </div>
       <div className="tarjeta tabla">
         <table>
           <thead>
             <tr>
               <th>N.º</th>
-              <th>Hora</th>
+              <th>Fecha</th>
               <th>Placa</th>
               <th>Productor</th>
               <th>Recibidor</th>
@@ -158,21 +274,36 @@ export default function Panel() {
           <tbody>
             {filas.map((f) => {
               const fc = fuera(f);
+              const anulada = f.estado === 'anulada';
               return (
-                <tr key={f.id}>
+                <tr key={f.id} className={anulada ? 'anulada' : ''}>
                   <td>{f.numero}</td>
                   <td>{new Date(f.capturada_en).toLocaleString('es-BO', { dateStyle: 'short', timeStyle: 'short' })}</td>
                   <td>{f.placa || '—'}</td>
                   <td>{f.productor_texto || '—'}</td>
                   <td>{f.usuarios?.nombre ?? '—'}</td>
-                  <td>{fc != null ? `${num(fc)} %` : '—'}</td>
                   <td>
-                    <span className={Number(f.descuento_total) > 0 ? 'pastilla con' : 'pastilla sin'}>
-                      {Number(f.descuento_total) > 0 ? `${num(Number(f.descuento_total))} %` : 'En tolerancia'}
-                    </span>
+                    {fc != null ? `${num(fc)} %` : '—'}
+                    {alertas.has(f.id) && <span className="pastilla alerta" title={alertas.get(f.id)}>Revisar</span>}
                   </td>
                   <td>
+                    {anulada ? (
+                      <span className="pastilla gris" title={f.motivo_anulacion ?? ''}>Anulada</span>
+                    ) : f.rechazada ? (
+                      <span className="pastilla alerta">Rechazada</span>
+                    ) : (
+                      <span className={Number(f.descuento_total) > 0 ? 'pastilla con' : 'pastilla sin'}>
+                        {Number(f.descuento_total) > 0 ? `${num(Number(f.descuento_total))} %` : 'En tolerancia'}
+                      </span>
+                    )}
+                  </td>
+                  <td className="celda-acciones">
                     <a href={enlaceBoleta(f.codigo_publico)}>Ver boleta</a>
+                    {esJefe && !anulada && (
+                      <button className="enlace peligro" onClick={() => { setPorAnular(f); setMotivo(''); }}>
+                        Anular
+                      </button>
+                    )}
                   </td>
                 </tr>
               );
@@ -180,18 +311,45 @@ export default function Panel() {
             {!filas.length && (
               <tr>
                 <td colSpan={8} className="tenue">
-                  {cargando ? 'Cargando…' : 'Todavía no hay recepciones. Aparecerán aquí en cuanto el recibidor confirme la primera.'}
+                  {cargando ? 'Cargando…' : 'No hay recepciones en este periodo. Aparecerán aquí en cuanto el recibidor confirme una.'}
                 </td>
               </tr>
             )}
           </tbody>
         </table>
       </div>
+
+      {porAnular && (
+        <div className="velo">
+          <div className="tarjeta dialogo">
+            <b>
+              Anular la recepción N.º {porAnular.numero} ({porAnular.placa || 'sin placa'})
+            </b>
+            <p className="tenue">La recepción no se borra: queda marcada como anulada, con el motivo, y sale de los promedios.</p>
+            <label>
+              Motivo
+              <input id="motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Por ejemplo: placa mal escrita" autoFocus />
+            </label>
+            <div className="dos">
+              <button className="boton sec" onClick={() => setPorAnular(null)}>
+                Cancelar
+              </button>
+              <button className="boton peligro" onClick={anular} disabled={!motivo.trim()}>
+                Anular
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
-function Comparacion({ titulo, filas }: { titulo: string; filas: ReturnType<typeof agrupar> }) {
+function Comparacion({
+  titulo, filas, mediaGeneral, alElegir,
+}: {
+  titulo: string; filas: ReturnType<typeof agrupar>; mediaGeneral?: number | null; alElegir?: (nombre: string) => void;
+}) {
   return (
     <div>
       <h3>{titulo}</h3>
@@ -206,14 +364,34 @@ function Comparacion({ titulo, filas }: { titulo: string; filas: ReturnType<type
             </tr>
           </thead>
           <tbody>
-            {filas.map((g) => (
-              <tr key={g.nombre}>
-                <td>{g.nombre}</td>
-                <td>{g.camiones}</td>
-                <td>{g.fuera != null ? `${num(g.fuera)} %` : '—'}</td>
-                <td>{g.descuento != null ? `${num(g.descuento)} %` : '—'}</td>
-              </tr>
-            ))}
+            {filas.map((g) => {
+              // Un recibidor que se aleja del promedio general puede estar usando otro criterio.
+              const desvio = mediaGeneral != null && g.fuera != null && filas.length > 1 && g.camiones >= 3 ? g.fuera - mediaGeneral : 0;
+              return (
+                <tr key={g.nombre}>
+                  <td>
+                    {alElegir ? (
+                      <button className="enlace azul" onClick={() => alElegir(g.nombre)}>
+                        {g.nombre}
+                      </button>
+                    ) : (
+                      g.nombre
+                    )}
+                  </td>
+                  <td>{g.camiones}</td>
+                  <td>
+                    {g.fuera != null ? `${num(g.fuera)} %` : '—'}
+                    {Math.abs(desvio) > DESVIO_RECIBIDOR && (
+                      <span className="pastilla alerta" title="Se aleja del promedio general del acopio">
+                        {desvio > 0 ? '+' : '−'}
+                        {num(Math.abs(desvio))}
+                      </span>
+                    )}
+                  </td>
+                  <td>{g.descuento != null ? `${num(g.descuento)} %` : '—'}</td>
+                </tr>
+              );
+            })}
             {!filas.length && (
               <tr>
                 <td colSpan={4} className="tenue">
@@ -223,6 +401,44 @@ function Comparacion({ titulo, filas }: { titulo: string; filas: ReturnType<type
             )}
           </tbody>
         </table>
+      </div>
+    </div>
+  );
+}
+
+// Ficha de un productor: su calidad promedio por clase y sus entregas.
+function FichaProductor({ nombre, filas, alCerrar }: { nombre: string; filas: Fila[]; alCerrar: () => void }) {
+  const porcentajes = { sano: 0, quebrado: 0, danado: 0, verde: 0, impureza: 0 } as Record<Clase, number>;
+  for (const c of CLASES) {
+    porcentajes[c] = promedio(filas.map((f) => Number(f.resultados.find((r) => r.clase === c)?.porcentaje ?? 0))) ?? 0;
+  }
+  const toneladas = filas.reduce((a, f) => a + Number(f.peso_bruto_t ?? 0), 0);
+  const desc = promedio(filas.map((f) => Number(f.descuento_total ?? 0)));
+  const fc = promedio(filas.map(fuera).filter((x): x is number => x != null));
+  return (
+    <div className="tarjeta ficha">
+      <div className="barra-titulo">
+        <b>Productor: {nombre}</b>
+        <button className="enlace" onClick={alCerrar}>
+          Cerrar
+        </button>
+      </div>
+      <div className="kpis cuatro">
+        <div className="kpi"><small>Camiones</small><strong>{filas.length}</strong></div>
+        <div className="kpi"><small>Toneladas</small><strong>{num(toneladas)}</strong></div>
+        <div className="kpi"><small>Fuera de calidad</small><strong>{fc != null ? `${num(fc)} %` : '—'}</strong></div>
+        <div className="kpi"><small>Descuento medio</small><strong>{desc != null ? `${num(desc)} %` : '—'}</strong></div>
+      </div>
+      <p className="tenue">Calidad promedio de sus entregas:</p>
+      <Barras porcentajes={porcentajes} />
+      <p className="tenue">Entregas:</p>
+      <div className="entregas">
+        {filas.map((f) => (
+          <a key={f.id} href={enlaceBoleta(f.codigo_publico)}>
+            N.º {f.numero} · {new Date(f.capturada_en).toLocaleDateString('es-BO')} · {f.placa || 'sin placa'} · descuento {num(Number(f.descuento_total ?? 0))} %
+            {f.rechazada ? ' · rechazada' : ''}
+          </a>
+        ))}
       </div>
     </div>
   );

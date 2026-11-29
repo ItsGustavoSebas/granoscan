@@ -28,6 +28,8 @@ export default function BoletaPublica({ codigo }: { codigo: string }) {
         descuento_total: data.descuento_total,
         granos_total: data.granos_total,
         porcentajes,
+        rechazo: data.rechazada ? data.motivo_rechazo || 'Supera el límite de rechazo.' : null,
+        anulada: data.estado === 'anulada' ? data.motivo_anulacion || 'Sin motivo registrado.' : null,
       });
       setEstado('lista');
       // Las fotos están en un bucket privado: se piden enlaces temporales.

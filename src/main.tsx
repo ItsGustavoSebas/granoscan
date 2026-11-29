@@ -6,6 +6,7 @@ import type { Perfil } from './tipos';
 import Recibidor from './Recibidor';
 import Panel from './Panel';
 import Historial from './Historial';
+import Descuentos from './Descuentos';
 import BoletaPublica from './BoletaPublica';
 import './estilos.css';
 
@@ -105,8 +106,9 @@ function App() {
         </button>
       </div>
     );
-  else if (ruta === '/panel') contenido = <Panel />;
+  else if (ruta === '/panel') contenido = <Panel perfil={perfil} />;
   else if (ruta === '/historial') contenido = <Historial />;
+  else if (ruta === '/descuentos') contenido = <Descuentos perfil={perfil} />;
   else contenido = <Recibidor perfil={perfil} />;
 
   return (
@@ -124,7 +126,7 @@ function App() {
             <a href="#/historial" className={ruta === '/historial' ? 'activo' : ''}>
               Historial
             </a>
-            <a href="#/panel" className={ruta === '/panel' ? 'activo' : ''}>
+            <a href="#/panel" className={ruta === '/panel' || ruta === '/descuentos' ? 'activo' : ''}>
               Panel
             </a>
             <button className="enlace" onClick={() => supabase?.auth.signOut()}>

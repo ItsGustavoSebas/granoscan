@@ -382,3 +382,53 @@ end;
 $$;
 
 revoke all on function public.vincular_usuario(text, text, text, uuid) from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 12. Rechazo de carga y anulación (agregado el 29-nov)
+-- ---------------------------------------------------------------------------
+
+alter table public.recepciones
+  add column if not exists rechazada boolean not null default false,
+  add column if not exists motivo_rechazo text,
+  add column if not exists motivo_anulacion text,
+  add column if not exists anulada_en timestamptz,
+  add column if not exists anulada_por uuid references public.usuarios (id) on delete set null;
+
+create or replace function public.boleta_publica(codigo text)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select jsonb_build_object(
+    'numero',          r.numero,
+    'acopio',          a.nombre,
+    'placa',           r.placa,
+    'estado',          r.estado,
+    'capturada_en',    r.capturada_en,
+    'humedad',         r.humedad,
+    'peso_bruto_t',    r.peso_bruto_t,
+    'peso_neto_t',     r.peso_neto_t,
+    'descuento_total', r.descuento_total,
+    'granos_total',    r.granos_total,
+    'version_modelo',  r.version_modelo,
+    'rechazada',       r.rechazada,
+    'motivo_rechazo',  r.motivo_rechazo,
+    'motivo_anulacion', r.motivo_anulacion,
+    'resultados', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'clase', x.clase, 'cantidad', x.cantidad,
+               'porcentaje', x.porcentaje, 'descuento', x.descuento))
+        from public.resultados x where x.recepcion_id = r.id), '[]'::jsonb),
+    'fotos', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'orden', f.orden, 'ruta', f.ruta, 'hash_sha256', f.hash_sha256,
+               'ancho', f.ancho, 'alto', f.alto, 'granos', f.granos) order by f.orden)
+        from public.fotos f where f.recepcion_id = r.id), '[]'::jsonb)
+  )
+  from public.recepciones r
+  join public.acopios a on a.id = r.acopio_id
+  where r.codigo_publico = codigo
+    and r.estado <> 'borrador';
+$$;

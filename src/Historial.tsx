@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { cargarRecepciones, fuera, type Fila } from './Panel';
+import { cargarRecepciones, filtrarPeriodo, fuera, SelectorPeriodo, type Fila } from './Panel';
 import { enlaceBoleta } from './componentes';
 import { num } from './descuento';
 
@@ -9,6 +9,7 @@ export default function Historial() {
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(true);
   const [buscar, setBuscar] = useState('');
+  const [periodo, setPeriodo] = useState('todo');
 
   useEffect(() => {
     cargarRecepciones().then((r) => {
@@ -20,20 +21,22 @@ export default function Historial() {
 
   const vistas = useMemo(() => {
     const q = buscar.trim().toLowerCase();
-    if (!q) return filas;
-    return filas.filter((f) =>
+    const enPeriodo = filtrarPeriodo(filas, periodo);
+    if (!q) return enPeriodo;
+    return enPeriodo.filter((f) =>
       [f.placa, f.productor_texto, f.usuarios?.nombre, String(f.numero)].some((v) => (v ?? '').toLowerCase().includes(q)),
     );
-  }, [filas, buscar]);
+  }, [filas, buscar, periodo]);
 
   return (
     <div className="columna">
       <h2>Historial</h2>
+      <SelectorPeriodo valor={periodo} alCambiar={setPeriodo} />
       <input id="buscar" value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar por placa, productor o número" />
       {error && <p className="error">{error}</p>}
       {cargando && <p className="tenue">Cargando…</p>}
       {!cargando && !vistas.length && !error && (
-        <p className="tenue">{filas.length ? 'Ninguna recepción coincide con la búsqueda.' : 'Todavía no hay recepciones guardadas.'}</p>
+        <p className="tenue">{filas.length ? 'Ninguna recepción coincide con la búsqueda o el periodo.' : 'Todavía no hay recepciones guardadas.'}</p>
       )}
       {vistas.map((f) => {
         const fc = fuera(f);
@@ -48,9 +51,15 @@ export default function Historial() {
               </p>
               <p className="tenue">Fuera de calidad: {fc != null ? `${num(fc)} %` : '—'}</p>
             </div>
-            <span className={Number(f.descuento_total) > 0 ? 'pastilla con' : 'pastilla sin'}>
-              {Number(f.descuento_total) > 0 ? `${num(Number(f.descuento_total))} %` : 'En tolerancia'}
-            </span>
+            {f.estado === 'anulada' ? (
+              <span className="pastilla gris">Anulada</span>
+            ) : f.rechazada ? (
+              <span className="pastilla alerta">Rechazada</span>
+            ) : (
+              <span className={Number(f.descuento_total) > 0 ? 'pastilla con' : 'pastilla sin'}>
+                {Number(f.descuento_total) > 0 ? `${num(Number(f.descuento_total))} %` : 'En tolerancia'}
+              </span>
+            )}
           </a>
         );
       })}
