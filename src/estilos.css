@@ -1,6 +1,6 @@
 /* Estilos de la app (recepción, historial, panel, boleta). Todo vive dentro de .gs para no
-   tocar la landing. Los colores salen de los tokens de src/styles/globals.css: papel, tinta y
-   la frambuesa como única señal. */
+   tocar la landing. Los colores salen de los tokens de src/styles/globals.css (paleta «Cosecha»):
+   papel, tinta, el verde botella para lo que se toca y la teja solo para lo que pide algo. */
 .gs {
   --fondo: var(--papel);
   --superficie: var(--hoja);
@@ -33,7 +33,7 @@
     background: var(--superficie); border-bottom: 1px solid var(--linea);
   }
   .marca { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 18px; color: var(--texto); text-decoration: none; }
-  .logo { width: 22px; height: 22px; border-radius: 6px; background: var(--senal); position: relative; display: block; }
+  .logo { width: 22px; height: 22px; border-radius: 6px; background: var(--accion); position: relative; display: block; }
   .logo::after { content: ''; position: absolute; inset: 6px 5px; border-radius: 50%; background: var(--grano-sano); }
   nav { display: flex; align-items: center; gap: 14px; font-size: 15px; }
   nav a { text-decoration: none; color: var(--tenue); font-weight: 600; padding: 4px 0; }

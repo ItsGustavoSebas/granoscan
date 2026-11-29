@@ -29,6 +29,8 @@ El cliente y el usuario es la empresa que recibe el grano (acopio, industria ace
 - La app reemplaza la inspección visual, no el calado ni la medición de humedad.
 - Un solo trabajo pesado a la vez en esta máquina (renders, entrenamientos, builds).
 - No subir nada a ningún servicio sin que se pida en ese momento.
+- Los commits y los PR no llevan a Claude como coautor: sin `Co-Authored-By` ni la firma
+  «Generated with Claude Code».
 
 ## Diseño
 
@@ -92,6 +94,10 @@ Vite, React 19, TypeScript y Tailwind v4 (`PRD.md` §9). Alias `@/` → `src/`.
 - Los textos de la landing están en `src/components/portada/datos.ts`. Faltan el contacto
   del cierre (`CONTACTO`) y el video renderizado (`VIDEO`).
 - Las capturas de Playwright van a `.playwright-mcp/`, que está ignorada.
+- Playwright está en `.mcp.json`: Claude Code lo ofrece al abrir el proyecto (hay que
+  aprobarlo una vez) y deja ahí sus capturas.
+- Quien clone: `npm install` y `npx impeccable install` (los binarios de `impeccable`
+  no se versionan).
 
 ## Origen
 
