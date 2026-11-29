@@ -71,10 +71,28 @@ Resultado en 11 bandejas armadas con **1.056 granos reales que la red nunca vio*
 
 | Método | Clase correcta | Sano contra defecto |
 |---|---|---|
-| Solo reglas de color y forma (sin IA) | 49 de 1.056 (4,6 %) | 32 % |
-| Red entrenada, en el teléfono | **940 de 1.056 (89 %)** | **94,9 %** |
+| Primeras reglas: color promedio del grano (sin IA) | 49 de 1.056 (4,6 %) | 32 % |
+| Reglas actuales: miran el grano por dentro (sin IA) | 403 de 1.056 (38,2 %) | 54,9 % |
+| Red entrenada, en el teléfono | **939 de 1.056 (88,9 %)** | **94,8 %** |
 
 Las reglas fallan porque toman el grano real, que es pálido, por impureza: funcionaban con los óvalos de colores limpios con que se probaron primero, no con soya.
+
+### Cuándo decide la red y cuándo las reglas
+
+En cada foto se calcula lo que diría la red y lo que dirían las reglas. Si la red marca con defecto a más de la mitad de la muestra, su resultado no es creíble para esa foto: la app usa las reglas y lo avisa en pantalla. Pasó con dos imágenes de aspecto real (grano amarillo, luz de día) con las que probamos: la red, entrenada con fotos de laboratorio, llamaba defecto a casi todo. Con las reglas, esas fotos quedan con un resultado razonable, pero sin medición: no tenemos la clase real de sus granos.
+
+### Técnicas probadas, con su resultado
+
+| Técnica | Resultado en los 1.056 granos de prueba | Decisión |
+|---|---|---|
+| Entrenar con granos pasados por el análisis de la app (adaptación al dominio) | De 70 % a 89 % en el flujo completo | Se quedó |
+| Umbral propio para «sano» (en una muestra real casi todo es sano) | De 86,2 % a 89,0 % | Se quedó |
+| Ajuste fino de MobileNetV3 preentrenada | 92,2 % contra 89,0 % de la red propia, con el mismo umbral | Mejora medida. No está en la app: pesa más y pide otro motor. Es el siguiente paso |
+| Destilación de esa red a la red del teléfono | 85,5 % contra 86,2 % | No mejoró. Descartada |
+| Reentrenar con variación de color y contraste | 64 % | Empeoró. Descartada |
+| Bajar el color de la foto al nivel del entrenamiento | No arregló las fotos de aspecto real | Descartada |
+
+Los programas están en `pruebas/`: `entrenar_cnn.py`, `entrenar_destilado.py`, `montaje.py`.
 
 **Qué mide y qué no este número.** Los granos son reales, pero las bandejas son montajes y las fotos vienen de un laboratorio, con su luz y su cámara. No es todavía una medición con fotos tomadas con un teléfono en un acopio de Santa Cruz: esa hay que hacerla, y la pantalla de evaluación permite cargar muestras propias con conteo a mano. El umbral que decide «sano» se eligió mirando los mismos granos de prueba, así que el 89 % es algo optimista.
 
