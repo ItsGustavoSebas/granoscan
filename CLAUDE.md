@@ -13,6 +13,8 @@ El cliente y el usuario es la empresa que recibe el grano (acopio, industria ace
 ## Dónde está cada cosa
 
 - `PRD.md`: requisitos, arquitectura, plan por días, riesgos y preguntas abiertas. Leerlo antes de construir.
+- `docs/plan.md`: plan de trabajo hasta la final, reparto entre las 3 personas y decisión sobre cómo clasificar. Manda sobre el calendario del PRD.
+- `supabase/`: esquema SQL, datos de demostración y la función `foto-boleta`. Ya están aplicados en el proyecto de Supabase `granoscan` (ref `tlpbvxzaxfzfqwyeutes`).
 - `docs/problematica.md`: respuestas del formulario de la problemática.
 - `videos/`: proyecto Remotion con los videos conceptuales (`GranoScan` y `CuboCarga`). Renderizar con `npx remotion render <Composición> --browser-executable=/usr/bin/chromium-browser --concurrency=3`. La narración se genera con `narr.py` (edge-tts).
 - `docs/paletas.html`: opciones de paleta de colores, publicadas en https://claude.ai/artifact/GSsrt2gK7xntQsMhHZtXAx
@@ -21,7 +23,7 @@ El cliente y el usuario es la empresa que recibe el grano (acopio, industria ace
 
 ## Reglas del proyecto
 
-- Sin LLM en el flujo de análisis: visión en el teléfono (OpenCV.js y ONNX Runtime Web). Costo por análisis: cero.
+- El conteo y la separación de granos van siempre en el teléfono, con código propio (`src/vision/analizar.ts`), sin OpenCV ni modelos. La clasificación va por reglas de color y forma (plan A); una API de visión solo como plan B, detrás de una función de Supabase y nunca con la clave en la app. Ver `docs/plan.md`.
 - App móvil o web propia. No un bot de WhatsApp.
 - No inventar cifras ni empresas. Lo que no esté comprobado se marca como supuesto o «NO VERIFICADO».
 - La app reemplaza la inspección visual, no el calado ni la medición de humedad.
@@ -84,6 +86,7 @@ Vite, React 19, TypeScript y Tailwind v4 (`PRD.md` §9). Alias `@/` → `src/`.
 | `npm run build`      | Tipos y build de producción en `dist/`    |
 | `npm run sync:agents`| Copia las skills propias a `.claude/`     |
 
+- Rutas (`src/main.tsx`): la landing es la portada; la app vive en `#/app` (recepción), `#/historial`, `#/panel`, `#/descuentos` y `#/b/<código>` (boleta pública). Sus pantallas están en `src/*.tsx`, el análisis en `src/vision/` y sus estilos en `src/estilos.css`, todos dentro de `.gs` y con los tokens de `globals.css`.
 - `src/styles/globals.css`: los tokens y las fuentes. `src/components/portada/`: la
   landing. `src/components/marca/`: Frambu y el logo.
 - Los textos de la landing están en `src/components/portada/datos.ts`. Faltan el contacto

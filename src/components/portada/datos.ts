@@ -30,6 +30,8 @@ export const ANCLAS = [
   { href: "#como-funciona", texto: "Cómo funciona" },
   { href: "#incluye", texto: "Qué incluye" },
   { href: "#preguntas", texto: "Preguntas" },
+  // La app (recepción, historial y panel) vive en las rutas "#/…": ver src/main.tsx.
+  { href: "#/app", texto: "Entrar" },
 ]
 
 export type ClaseDeGrano = "sano" | "quebrado" | "danado" | "verde" | "impureza"
