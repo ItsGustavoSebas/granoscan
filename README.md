@@ -96,7 +96,7 @@ La base se crea pegando `supabase/esquema.sql` y `supabase/datos_demo.sql` en el
 python3 pruebas/generar_bandeja.py pruebas/tmp/bandeja.png            # bandeja de prueba con respuesta conocida
 python3 pruebas/generar_bandeja.py pruebas/tmp/pegados.png --pegados
 npm run probar-vision                    # conteo contra la respuesta conocida (bandejas dibujadas)
-node pruebas/voz.test.ts                 # 18 casos: dictado, frase completa y filtro de eco
+node pruebas/voz.test.ts                 # 17 casos: dictado, frase completa y filtro de eco
 node pruebas/modelo.test.ts              # la red en la app calcula lo mismo que en el entrenamiento
 node pruebas/montaje.test.ts <carpeta>   # análisis completo sobre bandejas de granos reales no vistos
 npm run build                            # tipos y compilación
