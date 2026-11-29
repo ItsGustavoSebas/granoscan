@@ -5,8 +5,8 @@ Lista de verificación del criterio E de la rúbrica, con lo que hace GranoScan 
 ## Datos: fuentes transparentes y autorizadas
 
 - **Los datos son de la propia empresa.** Las fotos y los conteos los genera el recibidor al recibir cada camión. No se usan datos de terceros ni se compran bases.
-- **No hay un modelo entrenado con datos ajenos.** La clasificación es por reglas de color y forma (`src/vision/analizar.ts`), así que no existe un conjunto de entrenamiento cuyo origen haya que justificar.
-- **Lo que no es real se dice.** Las bandejas de `public/evaluacion/` son dibujos generados por `pruebas/generar_bandeja.py`, y la app lo aclara. Los descuentos de `supabase/datos_demo.sql` son valores de ejemplo.
+- **El clasificador se entrenó con un conjunto público y citado:** Soybean Seeds (Lin et al., Mendeley Data, DOI 10.17632/v6vzvfszj6.6), con licencia CC BY 4.0, que permite usarlo dando crédito. Son fotos de granos, sin datos personales. No se usaron fotos de ningún cliente para entrenar.
+- **Lo que no es real se dice.** Las bandejas de `public/evaluacion/` son montajes: granos reales del conjunto público pegados sobre una bandeja azul. La app lo aclara junto a los resultados. Los descuentos de `supabase/datos_demo.sql` son valores de ejemplo.
 - **Las cifras del contexto** (producción, exportaciones, fletes) están en `docs/problematica.md` con su fuente, y las no comprobadas se marcan.
 
 ## Privacidad
@@ -23,12 +23,14 @@ Lista de verificación del criterio E de la rúbrica, con lo que hace GranoScan 
 
 ## Sesgos y alucinaciones
 
-- **La IA no decide el descuento.** El conteo, la clasificación y el descuento se calculan en el teléfono, con reglas y aritmética. La misma foto da siempre el mismo resultado.
+- **El descuento es aritmética auditable.** La clasificación la hace una red que corre en el teléfono: la misma foto da siempre el mismo resultado. El descuento se calcula con la tabla del acopio, y la persona confirma antes de guardar.
+- **Sesgo conocido del clasificador:** aprendió de fotos de laboratorio de una variedad y una cámara. Con otra luz, otra cámara u otra variedad puede rendir peor. Por eso se mide (`/#/evaluacion`), se marcan los dudosos, y la app avisa si más del 60 % de los granos sale con defecto.
+- **Lo que la red no sabe:** no aprendió impurezas; esas se reconocen por la forma.
 - **La IA solo puede elegir acciones de una lista.** La función `asistente` descarta cualquier acción que no esté entre las permitidas para esa pantalla.
 - **Tiene prohibido inventar datos.** Su guion le indica usar solo lo que dijo la persona y lo que hay en pantalla; si falta algo, pregunta.
 - **Lo que anota se repite en voz alta** («Anotado: productor…, placa…») y queda a la vista en campos que se pueden corregir.
 - **En la revisión de granos, la IA mira solo los dudosos**, a pedido, y la app dice cuántos revisó y cuántos cambió. Si la IA no responde, el resultado queda como estaba.
-- **Sesgo conocido de las reglas:** dependen de la luz y del color de la bandeja. Por eso la app avisa si la foto es oscura, está mal encuadrada, tiene granos amontonados o muy pocos granos.
+- **Separar los granos del fondo** depende de la luz y del color de la bandeja. Por eso la app avisa si la foto es oscura, está mal encuadrada, tiene granos amontonados o muy pocos granos.
 - **Sesgo conocido del idioma:** el asistente entiende y habla solo español. Quechua, aymara y guaraní están como texto en borrador, con aviso visible.
 - **Se mide:** `/#/evaluacion` compara reglas contra IA con los mismos casos.
 

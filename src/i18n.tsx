@@ -107,6 +107,7 @@ const es: Textos = {
   'aviso.encuadre': 'Se ve mucha mesa alrededor. Acerque el teléfono hasta que la bandeja llene la foto.',
   'aviso.amontonados': 'Hay muchos granos pegados o encimados. Extiéndalos mejor y repita la foto.',
   'aviso.pocos': 'Hay pocos granos en la foto. Con más granos, o con otra foto, el resultado representa mejor la carga.',
+  'aviso.muchos_defectos': 'Sale una proporción muy alta de granos con defecto. Antes de confirmar, revisa la luz y mira la foto: toca los granos que estén mal clasificados.',
   'ia.revisar': 'Revisar los {n} dudosos con IA',
   'ia.revisando': 'La IA está revisando los granos dudosos…',
   'ia.listo': 'La IA revisó {n} granos y cambió la clase de {m}.',

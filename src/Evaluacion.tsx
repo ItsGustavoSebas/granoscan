@@ -49,31 +49,47 @@ const aciertos = (obtenido: Campos, esperado: Campos) => CAMPOS.filter((c) => ac
 interface CasoFoto {
   nombre: string;
   url: string;
-  real: Record<Clase, number>;
+  verdad?: string; // archivo con la clase real de cada grano y dónde está
+  real?: Record<Clase, number>; // o el conteo hecho a mano
   propio?: boolean;
 }
-const SINTETICAS: CasoFoto[] = [
-  { nombre: 'Bandeja dibujada: fácil', url: './evaluacion/facil.jpg', real: { sano: 90, quebrado: 7, danado: 5, verde: 4, impureza: 2 } },
-  { nombre: 'Bandeja dibujada: granos pegados', url: './evaluacion/pegados.jpg', real: { sano: 110, quebrado: 7, danado: 5, verde: 4, impureza: 2 } },
-  { nombre: 'Bandeja dibujada: defectos leves', url: './evaluacion/dificil.jpg', real: { sano: 90, quebrado: 7, danado: 5, verde: 4, impureza: 2 } },
-];
+// Bandejas armadas con granos reales del conjunto público «Soybean Seeds» (Lin et al., Mendeley Data,
+// CC BY 4.0) que el clasificador no vio al entrenar. De cada grano se sabe la clase real.
+const REALES: CasoFoto[] = [1, 2, 3].map((n) => ({ nombre: `Bandeja ${n} de granos reales`, url: `./evaluacion/real-${n}.jpg`, verdad: `./evaluacion/real-${n}.json` }));
 
 const contar = (granos: Grano[]) => {
   const c = { sano: 0, quebrado: 0, danado: 0, verde: 0, impureza: 0 } as Record<Clase, number>;
   for (const g of granos) c[g.clase] += g.n;
   return c;
 };
-// Granos mal contados: la mitad de la suma de diferencias por clase (un grano mal clasificado cuenta en dos clases).
-const errorDe = (pred: Record<Clase, number>, real: Record<Clase, number>) =>
-  CLASES.reduce((a, c) => a + Math.abs(pred[c] - real[c]), 0) / 2;
+// Cuántos granos quedaron con la clase correcta.
+// Si se conoce cada grano, se compara uno por uno; si solo hay conteo a mano, se estima con las diferencias por clase.
+function bienClasificados(granos: Grano[], caso: CasoFoto, verdad: { x: number; y: number; clase: Clase }[] | null, proporcion: number): number {
+  if (verdad) {
+    let ok = 0;
+    for (const real of verdad) {
+      let mejor: Grano | null = null;
+      let d = 0.03;
+      for (const g of granos) {
+        const dd = Math.hypot(g.x - real.x, (g.y - real.y) * proporcion);
+        if (dd < d) { d = dd; mejor = g; }
+      }
+      if (mejor && mejor.clase === real.clase) ok++;
+    }
+    return ok;
+  }
+  const pred = contar(granos);
+  const total = CLASES.reduce((a, c) => a + caso.real![c], 0);
+  return Math.round(total - CLASES.reduce((a, c) => a + Math.abs(pred[c] - caso.real![c]), 0) / 2);
+}
 
 interface FilaFrase { reglas: Campos; ia: Campos | null; }
-interface FilaFoto { reglas: Record<Clase, number>; ia: Record<Clase, number> | null; dudosos: number; }
+interface FilaFoto { total: number; reglas: number; red: number; ia: number | null; dudosos: number; }
 
 export default function Evaluacion() {
   const { t } = useIdioma();
   const [frases, setFrases] = useState<(FilaFrase | null)[]>(FRASES.map(() => null));
-  const [casos, setCasos] = useState<CasoFoto[]>(SINTETICAS);
+  const [casos, setCasos] = useState<CasoFoto[]>(REALES);
   const [fotos, setFotos] = useState<Record<string, FilaFoto>>({});
   const [ocupado, setOcupado] = useState('');
   const [error, setError] = useState('');
@@ -121,27 +137,36 @@ export default function Evaluacion() {
     setOcupado(`Analizando «${caso.nombre}»…`);
     try {
       const blob = await (await fetch(caso.url)).blob();
+      const meta = caso.verdad ? await (await fetch(caso.verdad)).json() : null;
+      const verdad = meta ? (meta.granos as { x: number; y: number; clase: Clase }[]) : null;
+      // 1. Sin IA: solo reglas. 2. Con la red entrenada, en el teléfono.
+      const sinIA = await analizarImagen(blob, true);
       const { resultado, jpeg } = await analizarImagen(blob);
-      const reglas = contar(resultado.granos);
+      const proporcion = resultado.alto / resultado.ancho;
+      const total = verdad ? verdad.length : CLASES.reduce((a, c) => a + caso.real![c], 0);
+      const reglas = bienClasificados(sinIA.resultado.granos, caso, verdad, proporcion);
+      const red = bienClasificados(resultado.granos, caso, verdad, proporcion);
+      // 3. Además, el modelo de visión en la nube revisa los granos que la red dejó como dudosos.
       const indices = resultado.granos.map((g, i) => (g.confianza < 0.7 ? i : -1)).filter((i) => i >= 0).slice(0, 36);
-      let ia: Record<Clase, number> | null = null;
+      let ia: number | null = null;
       if (supabase && indices.length) {
         const url = URL.createObjectURL(jpeg);
         try {
           const imagen = await mosaicoDeGranos(url, resultado.granos, indices);
           const { data, error: e } = await supabase.functions.invoke('asistente', { body: { tipo: 'granos', imagen, cantidad: indices.length } });
           if (e || !data?.clases) throw new Error(data?.error ?? 'sin respuesta');
-          ia = contar(resultado.granos.map((g, i) => {
+          const revisados = resultado.granos.map((g, i) => {
             const k = indices.indexOf(i);
             return k < 0 ? g : { ...g, clase: (data.clases[String(k + 1)] as Clase | undefined) ?? g.clase };
-          }));
+          });
+          ia = bienClasificados(revisados, caso, verdad, proporcion);
         } catch (err: any) {
-          setError('La IA no respondió: ' + (err?.message ?? 'error') + '.');
+          setError('La IA en la nube no respondió: ' + (err?.message ?? 'error') + '.');
         } finally {
           URL.revokeObjectURL(url);
         }
-      } else if (!indices.length) ia = reglas; // sin dudosos, la IA no interviene: el resultado es el mismo
-      setFotos((f) => ({ ...f, [caso.nombre]: { reglas, ia, dudosos: indices.length } }));
+      } else if (!indices.length) ia = red; // sin dudosos, no hay nada que revisar
+      setFotos((f) => ({ ...f, [caso.nombre]: { total, reglas, red, ia, dudosos: indices.length } }));
     } catch {
       setError(`No pudimos leer la foto de «${caso.nombre}».`);
     }
@@ -171,9 +196,10 @@ export default function Evaluacion() {
   const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)} %` : '—');
 
   const evaluadas = casos.filter((c) => fotos[c.nombre]);
-  const granosTotales = evaluadas.reduce((a, c) => a + CLASES.reduce((x, k) => x + c.real[k], 0), 0);
-  const errReglas = evaluadas.reduce((a, c) => a + errorDe(fotos[c.nombre].reglas, c.real), 0);
-  const errIA = evaluadas.reduce((a, c) => a + errorDe(fotos[c.nombre].ia ?? fotos[c.nombre].reglas, c.real), 0);
+  const granosTotales = evaluadas.reduce((a, c) => a + fotos[c.nombre].total, 0);
+  const okReglasFoto = evaluadas.reduce((a, c) => a + fotos[c.nombre].reglas, 0);
+  const okRed = evaluadas.reduce((a, c) => a + fotos[c.nombre].red, 0);
+  const okNube = evaluadas.reduce((a, c) => a + (fotos[c.nombre].ia ?? fotos[c.nombre].red), 0);
 
   const resumen =
     `GranoScan · evaluación del ${new Date().toLocaleDateString('es-BO')}\n\n` +
@@ -181,9 +207,10 @@ export default function Evaluacion() {
     `- Sin IA (reglas): ${okReglas} de ${totalCampos} datos correctos (${pct(okReglas, totalCampos)}).\n` +
     `- Con IA: ${okIA} de ${conIA.length * CAMPOS.length} datos correctos (${pct(okIA, conIA.length * CAMPOS.length)}).\n\n` +
     `B. Clasificar granos (${evaluadas.length} fotos, ${granosTotales} granos):\n` +
-    `- Sin IA (reglas): ${errReglas} granos mal contados (${pct(granosTotales - errReglas, granosTotales)} bien).\n` +
-    `- Reglas + IA en los dudosos: ${errIA} granos mal contados (${pct(granosTotales - errIA, granosTotales)} bien).\n` +
-    evaluadas.map((c) => `  · ${c.nombre}: reglas ${errorDe(fotos[c.nombre].reglas, c.real)}, con IA ${errorDe(fotos[c.nombre].ia ?? fotos[c.nombre].reglas, c.real)}, dudosos ${fotos[c.nombre].dudosos}`).join('\n');
+    `- Sin IA (reglas de color y forma): ${okReglasFoto} bien clasificados (${pct(okReglasFoto, granosTotales)}).\n` +
+    `- Red entrenada, en el teléfono: ${okRed} bien clasificados (${pct(okRed, granosTotales)}).\n` +
+    `- Red + revisión en la nube de los dudosos: ${okNube} bien clasificados (${pct(okNube, granosTotales)}).\n` +
+    evaluadas.map((c) => `  · ${c.nombre}: reglas ${fotos[c.nombre].reglas}, red ${fotos[c.nombre].red}, con nube ${fotos[c.nombre].ia ?? 'sin datos'}, de ${fotos[c.nombre].total}; dudosos ${fotos[c.nombre].dudosos}`).join('\n');
 
   async function copiar() {
     try {
@@ -244,7 +271,8 @@ export default function Evaluacion() {
 
       <h3>B. Clasificar los granos de una foto</h3>
       <p className="tenue">
-        Sin IA: reglas de color y forma en el teléfono. Con IA: las mismas reglas, y la IA revisa solo los granos dudosos. Se compara el conteo por clase contra el conteo real.
+        Tres formas, sobre las mismas fotos: solo reglas de color y forma (sin IA); la red entrenada con granos reales, que corre en el teléfono sin
+        internet; y la misma red más un modelo de visión en la nube que revisa los dudosos.
       </p>
       <div className="acciones">
         <button className="boton pri chico" onClick={evaluarTodas}>
@@ -252,7 +280,8 @@ export default function Evaluacion() {
         </button>
         {evaluadas.length > 0 && (
           <span className="tenue">
-            Mal contados sin IA: <b>{errReglas}</b> de {granosTotales} · con IA: <b>{errIA}</b> de {granosTotales}
+            Bien clasificados de {granosTotales}: reglas <b>{okReglasFoto}</b> ({pct(okReglasFoto, granosTotales)}) · red <b>{okRed}</b> ({pct(okRed, granosTotales)}) · red + nube{' '}
+            <b>{okNube}</b> ({pct(okNube, granosTotales)})
           </span>
         )}
       </div>
@@ -262,9 +291,10 @@ export default function Evaluacion() {
             <tr>
               <th>Caso</th>
               <th>Granos</th>
+              <th>Bien, solo reglas</th>
+              <th>Bien, red en el teléfono</th>
               <th>Dudosos</th>
-              <th>Mal contados sin IA</th>
-              <th>Mal contados con IA</th>
+              <th>Bien, red + nube</th>
             </tr>
           </thead>
           <tbody>
@@ -273,17 +303,22 @@ export default function Evaluacion() {
               return (
                 <tr key={c.nombre}>
                   <td>{c.nombre}</td>
-                  <td>{CLASES.reduce((a, k) => a + c.real[k], 0)}</td>
+                  <td>{r ? r.total : '—'}</td>
+                  <td>{r ? r.reglas : '—'}</td>
+                  <td>{r ? r.red : '—'}</td>
                   <td>{r ? r.dudosos : '—'}</td>
-                  <td>{r ? errorDe(r.reglas, c.real) : '—'}</td>
-                  <td>{r ? (r.ia ? errorDe(r.ia, c.real) : 'sin IA') : '—'}</td>
+                  <td>{r ? (r.ia ?? 'sin respuesta') : '—'}</td>
                 </tr>
               );
             })}
           </tbody>
         </table>
       </div>
-      <p className="tenue">Las bandejas dibujadas no son soya real: sirven para probar el método. La evidencia que vale es la de las muestras reales.</p>
+      <p className="tenue">
+        Las tres bandejas incluidas están armadas con granos reales de un conjunto público (Soybean Seeds, Lin et al., Mendeley Data, CC BY 4.0) que la
+        red no vio al entrenar, pegados sobre una bandeja azul: los granos son reales, la bandeja es un montaje. En las muestras que agregues con conteo a
+        mano, el número se estima a partir de las diferencias por clase.
+      </p>
 
       <form className="tarjeta agregar" onSubmit={agregarCaso}>
         <b>Agregar una muestra real</b>

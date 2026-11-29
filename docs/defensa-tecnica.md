@@ -13,23 +13,31 @@ La ronda de preguntas dura unos 3 minutos y puede responder cualquier integrante
 5. Se agrupan los píxeles vecinos en componentes: cada componente es un grano.
 6. Los granos pegados se separan: se calcula la distancia de cada píxel al borde, los máximos son los centros, y cada píxel se asigna al centro más cercano.
 
-**¿Cómo clasifican?** Con reglas, comparando cada grano con el grano mediano de la misma foto:
+**¿Cómo clasifican?** Con una red neuronal convolucional pequeña que corre en el teléfono (`src/vision/clasificador.ts`):
 
-- gris o muy alargado → impureza;
-- tono verde → verde;
-- mucho más oscuro que el resto → dañado;
-- más chico o de forma irregular → quebrado;
-- lo demás → sano.
+1. Cada grano se recorta y se reduce a 32×32 píxeles.
+2. Cada color se divide por el del grano mediano de esa foto: así un grano sano queda «en cero» con cualquier luz.
+3. Tres capas de convolución (16, 32 y 64 filtros) miran manchas, grietas y bordes.
+4. A eso se suman 16 rasgos calculados a mano: qué parte del grano está oscura, verde, morada, pelada.
+5. Dos capas densas dan la probabilidad de sano, quebrado, dañado y verde.
 
-**¿Por qué reglas y no una red neuronal?** No había un conjunto de granos etiquetados ni tiempo para armarlo. Las reglas dan siempre el mismo resultado, corren sin internet, no cuestan y se pueden explicar. Comparar con el grano mediano de la misma foto las hace resistentes a cambios de luz.
+La impureza no la decide la red (no había ejemplos para entrenarla): se reconoce por la forma alargada.
 
-**¿Qué tan exacto es?** En las bandejas dibujadas, exacto. Con soya real hay que medirlo: la pantalla `/#/evaluacion` compara contra el conteo hecho a mano. **No afirmar un porcentaje de exactitud que no se haya medido.**
+**¿Con qué la entrenaron?** Con el conjunto público Soybean Seeds: 5.510 fotos de granos reales, licencia CC BY 4.0. Se apartó el 20 % para medir. Los granos de entrenamiento se pegaron sobre bandejas y se pasaron por el análisis de la app, para que la red aprenda de los mismos recortes que va a ver (`pruebas/montaje.py`, `pruebas/volcar_bandejas.ts`, `pruebas/entrenar_cnn.py`).
+
+**¿Por qué no solo reglas de color?** Empezamos así y lo medimos: con granos reales acertaban el 4,6 %. Los defectos son locales y el grano real es pálido; las reglas lo tomaban por impureza.
+
+**¿Qué tan exacto es?** En 1.056 granos reales que la red no vio, con el análisis completo: 89 % con la clase correcta y 94,9 % al separar sano de defecto. Los errores más comunes: confundir dañado con quebrado. **Hay que decir el límite:** son granos reales en bandejas de montaje, no fotos de teléfono en un acopio.
+
+**¿Cómo saben que la app calcula lo mismo que el entrenamiento?** `pruebas/modelo.test.ts` compara la salida de la app con la de PyTorch para el mismo grano: coinciden hasta el octavo decimal.
+
+**¿Y si la red se equivoca con otra luz?** Marca como dudosos los granos en que no está segura, avisa si más del 60 % sale con defecto, la persona puede corregir cualquier grano, y los dudosos se pueden mandar a revisar a un modelo en la nube.
 
 **¿Y si el grano está pegado, la foto oscura o mal tomada?** La app avisa: foto oscura, mal encuadrada, granos amontonados o muestra chica (`avisos` en el resultado).
 
 ## Dónde está la IA
 
-**¿Dónde usan IA?** En dos lugares, los dos a través de una sola función de Supabase (`supabase/functions/asistente/index.ts`):
+**¿Dónde usan IA?** En tres lugares. El primero es la red que clasifica los granos, en el teléfono. Los otros dos pasan por una sola función de Supabase (`supabase/functions/asistente/index.ts`):
 
 1. **Entender frases libres** del asistente de voz. Recibe lo dicho, la pantalla, su estado y la lista de acciones permitidas, y devuelve qué acciones ejecutar y qué decir.
 2. **Revisar los granos dudosos.** Se arma un mosaico con los recortes numerados (`src/vision/mosaico.ts`) y el modelo devuelve la clase de cada número.
@@ -73,7 +81,7 @@ La ronda de preguntas dura unos 3 minutos y puede responder cualquier integrante
 ## Lo que hay que decir con honestidad
 
 - La mayor parte del código la escribió una IA (Claude Code) por pedidos del equipo. Está declarado en el `README.md`.
-- El análisis se probó sobre todo con bandejas dibujadas. Los umbrales hay que ajustarlos con soya real.
+- El clasificador se midió con granos reales de un conjunto público, en bandejas de montaje. Falta medirlo con fotos de teléfono en un acopio.
 - Los porcentajes se ponderan por área, no por peso.
 - Quechua, aymara y guaraní son borradores sin revisar.
 - No es un instrumento certificado: es una herramienta de respaldo y consistencia.

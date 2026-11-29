@@ -25,7 +25,7 @@ El cliente y el usuario es la empresa que recibe el grano (acopio, industria ace
 
 ## Reglas del proyecto
 
-- El conteo, la separación y la clasificación de granos van siempre en el teléfono, con código propio (`src/vision/analizar.ts`), sin modelos. La IA (OpenAI) es un apoyo opcional y nunca obligatorio: entiende frases libres para el asistente de voz y revisa los granos dudosos si la persona lo pide. Siempre pasa por la función `asistente` de Supabase; la clave va en sus secretos (`OPENAI_API_KEY`), nunca en la app ni en el repo. Sin IA, todo sigue funcionando por reglas.
+- El conteo, la separación y la clasificación de granos van siempre en el teléfono (`src/vision/`). Clasifica una red propia entrenada con granos reales (`public/modelo-granos.json`, entrenamiento en `pruebas/entrenar_cnn.py`; los datos están fuera del repo, en `~/granoscan-datos`). La IA de OpenAI es un apoyo opcional y nunca obligatorio: entiende frases libres para el asistente de voz y revisa los granos dudosos si la persona lo pide. Siempre pasa por la función `asistente` de Supabase; la clave va en sus secretos (`OPENAI_API_KEY`), nunca en la app ni en el repo.
 - App móvil o web propia. No un bot de WhatsApp.
 - No inventar cifras ni empresas. Lo que no esté comprobado se marca como supuesto o «NO VERIFICADO».
 - La app reemplaza la inspección visual, no el calado ni la medición de humedad.

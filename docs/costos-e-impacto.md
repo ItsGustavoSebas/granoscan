@@ -44,7 +44,8 @@ No es plata que GranoScan «ahorre» completa: es el tamaño de lo que hoy se de
 |---|---|---|
 | App (Vercel) | Gratis, plan Hobby, que es para uso no comercial | Vercel Pro o Cloudflare Pages. **Precio por confirmar** |
 | Base, fotos y cuentas (Supabase) | Gratis: 500 MB de base y 1 GB de archivos | Plan Pro, alrededor de US$ 25 al mes. **NO VERIFICADO** |
-| Análisis de la foto | Cero: corre en el teléfono | Cero, con cualquier cantidad de camiones |
+| Análisis de la foto, incluida la red que clasifica | Cero: corre en el teléfono | Cero, con cualquier cantidad de camiones |
+| Entrenar la red | Cero: unos 5 minutos en una computadora común, sin tarjeta gráfica | Reentrenar con muestras propias de cada zona, al mismo costo |
 
 **Almacenamiento:** cada foto guardada pesa entre 100 y 200 KB (medido en las pruebas: se reduce a 1.000 píxeles de lado). Con 40 camiones por día y 2 fotos por camión son unos 12 a 16 MB por día. El gigabyte gratuito alcanza para dos a tres meses de un acopio.
 
@@ -82,7 +83,7 @@ Los tamaños son estimaciones a partir del largo de los textos que se envían, *
 - **Usuarios:** recibidores (a diario, en la playa de recepción) y jefes de acopio o de calidad (tablero y auditoría).
 - **Quién paga:** la empresa que recibe el grano. Hipótesis de precio: suscripción mensual por punto de recepción. **El monto no está validado con ningún cliente.**
 - **Mantenimiento:**
-  - Ajustar los umbrales del análisis con muestras reales de cada zona y cada cosecha (`AJUSTES` en `src/vision/analizar.ts`).
+  - Reentrenar el clasificador con muestras reales de cada zona y cada cosecha. Las correcciones que hacen los recibidores quedan guardadas y sirven de ejemplos (`pruebas/entrenar_cnn.py`).
   - Mantener la tabla de descuentos, que cada empresa edita sola desde el panel.
   - Actualizar dependencias y el modelo de IA configurado.
 - **Después del evento:** un piloto gratuito en un acopio durante una cosecha, a cambio de muestras reales y de una carta de referencia.
