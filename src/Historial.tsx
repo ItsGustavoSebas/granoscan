@@ -55,9 +55,9 @@ export default function Historial() {
         },
       },
     }),
-    ayuda: () => 'Este es el historial. Puede pedirme: busca la placa tal, abre la boleta número tal, o nueva recepción.',
+    ayuda: () => 'Este es el historial. Puedes pedirme: busca la placa tal, abre la boleta número tal, o nueva recepción.',
     reglas: (x) => {
-      if (x.split(' ').length <= 3 && /\b(nueva|recepcion)/.test(x)) return (location.hash = '#/app'), true;
+      if (x.split(' ').length <= 3 && /\b(nueva|recepcion)/.test(x)) return (location.hash = '#/recepcion'), true;
       return false;
     },
   });

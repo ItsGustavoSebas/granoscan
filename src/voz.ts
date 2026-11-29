@@ -28,60 +28,101 @@ export function placaDicha(texto: string): string {
   return m ? `${m[1]}-${m[2]}` : s;
 }
 
+const MENSAJE_ERROR: Record<string, string> = {
+  network: 'Sin internet no podemos escucharte. Escribe lo que necesitas o usa los botones.',
+  'audio-capture': 'No encontramos el micrófono de este equipo.',
+  'not-allowed': 'Falta el permiso del micrófono. Actívalo en los ajustes del navegador y vuelve a tocar «Hablar».',
+  'service-not-allowed': 'Este navegador no deja usar el dictado. Escribe lo que necesitas.',
+};
+
 export function useVoz(activo: boolean, alOir: (texto: string) => void) {
   const [escuchando, setEscuchando] = useState(false);
   const [dicho, setDicho] = useState(''); // lo último que dijo el asistente
   const [oido, setOido] = useState(''); // lo último que se le entendió a la persona
-  const [sinPermiso, setSinPermiso] = useState(false);
+  const [problema, setProblema] = useState(''); // por qué no se puede escuchar, si pasa
   const rec = useRef<any>(null);
   const hablando = useRef(false);
   const activoRef = useRef(activo);
   const oir = useRef(alOir);
   const bloqueado = useRef(false);
+  const reloj = useRef<ReturnType<typeof setTimeout> | null>(null);
   activoRef.current = activo;
   oir.current = alOir;
 
-  const arrancar = useCallback(() => {
-    if (!activoRef.current || hablando.current || bloqueado.current || !rec.current) return;
+  // Crea el reconocedor la primera vez que hace falta.
+  const preparar = useCallback(() => {
+    if (rec.current || !SOPORTA_ESCUCHA) return rec.current;
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    const r = new SR();
+    r.lang = 'es-BO';
+    r.continuous = false;
+    r.interimResults = true;
+    r.onstart = () => {
+      setEscuchando(true);
+      setProblema('');
+    };
+    r.onend = () => {
+      setEscuchando(false);
+      // Vuelve a escuchar solo, mientras el asistente siga encendido.
+      setTimeout(() => {
+        if (activoRef.current && !hablando.current && !bloqueado.current && rec.current === r) {
+          try {
+            r.start();
+          } catch {
+            // Ya estaba escuchando.
+          }
+        }
+      }, 450);
+    };
+    r.onresult = (e: any) => {
+      const ultimo = e.results[e.results.length - 1];
+      const texto = String(ultimo?.[0]?.transcript ?? '').trim();
+      if (!texto) return;
+      setOido(texto);
+      // Mientras la persona habla llegan resultados parciales; solo se actúa con el final.
+      if (ultimo.isFinal !== false) oir.current(texto);
+    };
+    r.onerror = (e: any) => {
+      if (e.error === 'no-speech' || e.error === 'aborted') return;
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture') bloqueado.current = true;
+      setProblema(MENSAJE_ERROR[e.error] ?? 'No pudimos escucharte. Inténtalo de nuevo.');
+    };
+    rec.current = r;
+    return r;
+  }, []);
+
+  // Empieza a escuchar ahora. Se llama desde un toque (botón «Hablar»), que es lo que
+  // los teléfonos exigen para dar el permiso del micrófono.
+  const escuchar = useCallback(() => {
+    if (!SOPORTA_ESCUCHA) return;
+    bloqueado.current = false;
+    hablando.current = false;
+    if (reloj.current) clearTimeout(reloj.current);
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    const r = preparar();
     try {
-      rec.current.start();
+      r.start();
     } catch {
       // Ya estaba escuchando.
     }
-  }, []);
+  }, [preparar]);
+
+  const arrancar = useCallback(() => {
+    if (!activoRef.current || hablando.current || bloqueado.current || !SOPORTA_ESCUCHA) return;
+    const r = preparar();
+    try {
+      r.start();
+    } catch {
+      // Ya estaba escuchando.
+    }
+  }, [preparar]);
 
   useEffect(() => {
     if (!activo) return;
     bloqueado.current = false;
-    setSinPermiso(false);
-    let r: any = null;
-    if (SOPORTA_ESCUCHA) {
-      const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-      r = new SR();
-      r.lang = 'es-BO';
-      r.continuous = false;
-      r.interimResults = false;
-      r.onstart = () => setEscuchando(true);
-      r.onend = () => {
-        setEscuchando(false);
-        setTimeout(arrancar, 400);
-      };
-      r.onresult = (e: any) => {
-        const texto = String(e.results[e.results.length - 1][0].transcript ?? '').trim();
-        if (texto) {
-          setOido(texto);
-          oir.current(texto);
-        }
-      };
-      r.onerror = (e: any) => {
-        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-          bloqueado.current = true;
-          setSinPermiso(true);
-        }
-      };
-      rec.current = r;
-    }
+    setProblema('');
     return () => {
+      const r = rec.current;
       rec.current = null;
       if (r) {
         r.onend = null;
@@ -91,11 +132,12 @@ export function useVoz(activo: boolean, alOir: (texto: string) => void) {
           // Nada que detener.
         }
       }
+      if (reloj.current) clearTimeout(reloj.current);
       if ('speechSynthesis' in window) speechSynthesis.cancel();
       hablando.current = false;
       setEscuchando(false);
     };
-  }, [activo, arrancar]);
+  }, [activo]);
 
   // Dice un texto en voz alta. Mientras habla no escucha, para no oírse a sí mismo.
   const decir = useCallback(
@@ -116,16 +158,23 @@ export function useVoz(activo: boolean, alOir: (texto: string) => void) {
       } catch {
         // No estaba escuchando.
       }
+      let terminado = false;
       const fin = () => {
+        if (terminado) return;
+        terminado = true;
+        if (reloj.current) clearTimeout(reloj.current);
         hablando.current = false;
         arrancar();
       };
       u.onend = fin;
       u.onerror = fin;
+      // Algunos teléfonos nunca avisan que terminaron de hablar: pasado un tiempo prudente, se escucha igual.
+      if (reloj.current) clearTimeout(reloj.current);
+      reloj.current = setTimeout(fin, Math.min(20000, 1500 + texto.length * 85));
       speechSynthesis.speak(u);
     },
     [arrancar],
   );
 
-  return { decir, escuchando, dicho, oido, sinPermiso };
+  return { decir, escuchar, escuchando, dicho, oido, problema };
 }

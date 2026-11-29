@@ -1,13 +1,15 @@
 // Asistente de voz de toda la app.
 //
 // Cada pantalla le cuenta al asistente qué se puede hacer en ella (usePantalla). Cuando la
-// persona habla, se intenta en este orden:
-//   1. reglas rápidas de la pantalla (palabras clave: funcionan sin internet y al instante);
+// persona habla o escribe, se intenta en este orden:
+//   1. reglas rápidas (palabras clave: funcionan sin internet y al instante);
 //   2. la IA (función "asistente" de Supabase, con OpenAI), que entiende frases libres y elige acciones;
 //   3. si no hay IA (sin sesión, sin señal o sin clave), la pantalla decide qué hacer con lo dicho.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Mic, SendHorizontal } from 'lucide-react';
 import { supabase } from './supabase';
-import { normalizar, SOPORTA_ESCUCHA, useVoz } from './voz';
+import { dejarPrellenado, type DatosPrellenados } from './prellenado';
+import { normalizar, numeroDicho, placaDicha, SOPORTA_ESCUCHA, useVoz } from './voz';
 
 type Args = Record<string, any>;
 
@@ -34,9 +36,10 @@ interface ValorAsistente {
   activo: boolean;
   decir: (texto: string) => void;
   registrar: (p: Pantalla) => () => void;
+  encender: () => void;
 }
 
-const Contexto = createContext<ValorAsistente>({ activo: false, decir: () => {}, registrar: () => () => {} });
+const Contexto = createContext<ValorAsistente>({ activo: false, decir: () => {}, registrar: () => () => {}, encender: () => {} });
 export const useAsistente = () => useContext(Contexto);
 
 // Registra la pantalla actual. Las funciones siempre ven el estado más reciente del componente.
@@ -54,26 +57,35 @@ export function usePantalla(p: Pantalla) {
         acciones: () => ref.current.acciones?.() ?? {},
         reglas: (a, b) => ref.current.reglas?.(a, b) ?? false,
         ayuda: () => ref.current.ayuda?.() ?? '',
-        sinIA: (c) => ref.current.sinIA?.(c),
-        alActivar: () => ref.current.alActivar?.(),
+        sinIA: ref.current.sinIA ? (c) => ref.current.sinIA?.(c) : undefined,
+        alActivar: ref.current.alActivar ? () => ref.current.alActivar?.() : undefined,
       }),
     [registrar],
   );
 }
 
 const DESTINOS: Record<string, { ruta: string; nombre: string }> = {
-  recepcion: { ruta: '#/app', nombre: 'la recepción' },
+  inicio: { ruta: '#/app', nombre: 'el inicio' },
+  recepcion: { ruta: '#/recepcion', nombre: 'la recepción' },
   historial: { ruta: '#/historial', nombre: 'el historial' },
   panel: { ruta: '#/panel', nombre: 'el panel' },
   descuentos: { ruta: '#/descuentos', nombre: 'la tabla de descuentos' },
 };
 
 const AYUDA_GENERAL =
-  'Puede pedirme: nueva recepción, abrir la cámara, abrir el historial o abrir el panel. Si no sabe qué hacer, diga: ayuda.';
+  'Puedes pedirme, por ejemplo: quiero escanear una muestra del productor tal. También: abre el historial, abre el panel o vuelve al inicio.';
+
+// Saca el nombre del productor de una frase como «quiero escanear una muestra del productor Juan Pérez».
+function productorEnFrase(crudo: string): string {
+  const m = crudo.match(/\b(?:productora?|proveedora?|de don|de doña|del señor|de la señora)\s+(.+)$/i);
+  if (!m) return '';
+  return m[1].replace(/[.,;!?]+$/, '').trim();
+}
 
 export function ProveedorAsistente({ children, visible }: { children: ReactNode; visible: boolean }) {
   const [activo, setActivo] = useState(false);
   const [pensando, setPensando] = useState(false);
+  const [escrito, setEscrito] = useState('');
   const pantalla = useRef<Pantalla | null>(null);
   const procesar = useRef<(texto: string) => void>(() => {});
   const iaCaidaHasta = useRef(0);
@@ -87,6 +99,18 @@ export function ProveedorAsistente({ children, visible }: { children: ReactNode;
     };
   }, []);
 
+  // Empieza una recepción con los datos que ya se dijeron y abre la cámara.
+  function escanearMuestra(x: Args) {
+    const d: DatosPrellenados = {};
+    if (x.productor) d.productor = String(x.productor);
+    if (x.placa) d.placa = placaDicha(String(x.placa));
+    if (x.peso != null && numeroDicho(String(x.peso))) d.peso = numeroDicho(String(x.peso))!;
+    if (x.humedad != null && numeroDicho(String(x.humedad))) d.humedad = numeroDicho(String(x.humedad))!;
+    dejarPrellenado(d);
+    if (!location.hash.startsWith('#/recepcion')) location.hash = '#/recepcion';
+    return false as const; // la pantalla de recepción dice qué sigue
+  }
+
   // Pregunta a la IA qué hacer. Devuelve null si no está disponible.
   async function preguntarIA(crudo: string, p: Pantalla | null) {
     if (!supabase || Date.now() < iaCaidaHasta.current) return null;
@@ -95,7 +119,12 @@ export function ProveedorAsistente({ children, visible }: { children: ReactNode;
     const propias = p?.acciones?.() ?? {};
     const lista = [
       ...Object.entries(propias).map(([nombre, a]) => ({ nombre, descripcion: a.descripcion })),
-      { nombre: 'ir_a', descripcion: 'Abrir otra pantalla. args: {"destino": "recepcion" | "historial" | "panel" | "descuentos"}' },
+      {
+        nombre: 'escanear_muestra',
+        descripcion:
+          'Empezar a recibir un camión: abre una recepción nueva con los datos que la persona haya dicho y pasa a la cámara. args (todos opcionales): {"productor": "nombre", "placa": "1234-ABC", "peso": "28,4", "humedad": "13,5"}',
+      },
+      { nombre: 'ir_a', descripcion: 'Abrir otra pantalla. args: {"destino": "inicio" | "recepcion" | "historial" | "panel" | "descuentos"}' },
       { nombre: 'apagar_asistente', descripcion: 'Apagar el asistente de voz. Sin args.' },
     ];
     setPensando(true);
@@ -129,7 +158,7 @@ export function ProveedorAsistente({ children, visible }: { children: ReactNode;
     const palabras = x.split(' ').length;
     const dice = (...lista: string[]) => lista.some((w) => new RegExp(`\\b${w}`).test(x));
 
-    if (dice('apagar', 'silencio', 'callate')) return setActivo(false);
+    if (palabras <= 3 && dice('apagar', 'silencio', 'callate')) return setActivo(false);
     if (palabras <= 3 && dice('repet', 'otra vez', 'de nuevo')) return decir(voz.dicho || AYUDA_GENERAL);
     if (x === 'ayuda' || dice('que hago', 'no entiendo', 'que puedo')) return decir(p?.ayuda?.() || AYUDA_GENERAL);
     if (p?.reglas?.(x, crudo)) return;
@@ -137,18 +166,24 @@ export function ProveedorAsistente({ children, visible }: { children: ReactNode;
       if (dice('historial')) return decir(irA('historial'));
       if (dice('panel')) return decir(irA('panel'));
       if (dice('descuento')) return decir(irA('descuentos'));
+      if (dice('inicio', 'principal')) return decir(irA('inicio'));
     }
 
     const r = await preguntarIA(crudo, p);
     if (!r) {
+      // Sin IA: «escanear / recibir / muestra» abre una recepción, con el productor si se dijo.
+      if (dice('escane', 'analiz', 'recib', 'muestra', 'nueva recepcion', 'camion') && p?.nombre !== 'recepción') {
+        return void escanearMuestra({ productor: productorEnFrase(crudo) });
+      }
       if (p?.sinIA) return p.sinIA(crudo);
-      return decir('No le entendí. Diga ayuda para saber qué puede pedir.');
+      return decir('No te entendí. Di «ayuda» para saber qué puedes pedir.');
     }
     const propias = p?.acciones?.() ?? {};
     let hablado: string | false | undefined;
     for (const a of r.acciones ?? []) {
       let salida: void | string | false;
       if (a.nombre === 'ir_a') salida = irA(String(a.args?.destino ?? ''));
+      else if (a.nombre === 'escanear_muestra') salida = escanearMuestra(a.args ?? {});
       else if (a.nombre === 'apagar_asistente') return setActivo(false);
       else salida = await propias[a.nombre]?.hacer(a.args ?? {});
       if (salida === false) hablado = false;
@@ -159,10 +194,11 @@ export function ProveedorAsistente({ children, visible }: { children: ReactNode;
     decir([r.decir, hablado].filter(Boolean).join(' ') || 'Listo.');
   };
 
-  function alternar() {
-    if (activo) return setActivo(false);
+  // Encender desde un toque: así el teléfono deja usar el micrófono.
+  const encender = useCallback(() => {
     setActivo(true);
-  }
+    voz.escuchar();
+  }, [voz]);
 
   // Al encender, la pantalla actual saluda o dice qué toca.
   useEffect(() => {
@@ -173,34 +209,78 @@ export function ProveedorAsistente({ children, visible }: { children: ReactNode;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activo]);
 
-  const valor = useMemo(() => ({ activo: activo && visible, decir, registrar }), [activo, visible, decir, registrar]);
+  function enviarEscrito(e: React.FormEvent) {
+    e.preventDefault();
+    const texto = escrito.trim();
+    if (!texto) return;
+    setEscrito('');
+    procesar.current(texto);
+  }
+
+  const valor = useMemo(
+    () => ({ activo: activo && visible, decir, registrar, encender }),
+    [activo, visible, decir, registrar, encender],
+  );
+
+  const estado = pensando
+    ? 'Pensando…'
+    : voz.problema
+      ? voz.problema
+      : !SOPORTA_ESCUCHA
+        ? 'Este navegador no permite dictado. Escribe lo que necesitas o usa los botones.'
+        : voz.escuchando
+          ? 'Te escucho…'
+          : 'Toca «Hablar» y dime qué necesitas.';
 
   return (
     <Contexto.Provider value={valor}>
       {children}
       {visible && (
         <div className={activo ? 'asistente activo' : 'asistente'}>
-          {activo && (
-            <div className="asistente-texto" aria-live="polite">
-              <p>{voz.dicho || 'Lo acompaño paso a paso.'}</p>
-              <small>
-                {pensando
-                  ? `Pensando… Entendí: «${voz.oido}»`
-                  : voz.sinPermiso
-                    ? 'Sin permiso de micrófono: el asistente habla, pero no puede escucharlo. Actívelo en los ajustes del navegador.'
-                    : !SOPORTA_ESCUCHA
-                      ? 'Este navegador no permite dictado: el asistente habla, pero no escucha. Use los botones.'
-                      : voz.escuchando
-                        ? 'Escuchando…' + (voz.oido ? ` Entendí: «${voz.oido}»` : '')
-                        : voz.oido
-                          ? `Entendí: «${voz.oido}»`
-                          : 'Diga «ayuda» si no sabe qué hacer.'}
-              </small>
-            </div>
+          {activo ? (
+            <>
+              <div className="asistente-texto" aria-live="polite">
+                <p>{voz.dicho || 'Te acompaño paso a paso.'}</p>
+                <small>
+                  {estado}
+                  {voz.oido && !pensando ? ` Entendí: «${voz.oido}»` : ''}
+                </small>
+              </div>
+              <form className="asistente-fila" onSubmit={enviarEscrito}>
+                <input
+                  id="asistente-escrito"
+                  value={escrito}
+                  onChange={(e) => setEscrito(e.target.value)}
+                  placeholder="O escríbelo aquí"
+                  aria-label="Escribe lo que necesitas"
+                  autoComplete="off"
+                />
+                {escrito.trim() ? (
+                  <button className="boton pri icono" aria-label="Enviar">
+                    <SendHorizontal size={22} strokeWidth={2} aria-hidden="true" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className={voz.escuchando ? 'boton pri icono oyendo' : 'boton pri icono'}
+                    onClick={voz.escuchar}
+                    disabled={!SOPORTA_ESCUCHA}
+                    aria-label="Hablar"
+                  >
+                    <Mic size={22} strokeWidth={2} aria-hidden="true" />
+                  </button>
+                )}
+              </form>
+              <button className="boton plano chico" onClick={() => setActivo(false)}>
+                Apagar el asistente
+              </button>
+            </>
+          ) : (
+            <button className="boton pri con-icono" onClick={encender}>
+              <Mic size={20} strokeWidth={2} aria-hidden="true" />
+              Guíame con la voz
+            </button>
           )}
-          <button className={activo ? 'boton sec' : 'boton pri'} onClick={alternar}>
-            {activo ? 'Apagar el asistente' : 'Guíame con la voz'}
-          </button>
         </div>
       )}
     </Contexto.Provider>

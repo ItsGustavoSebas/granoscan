@@ -176,4 +176,38 @@
   .asistente-texto p { font-weight: 600; font-size: 15px; }
   .asistente-texto small { color: var(--tenue); font-size: 13px; }
   .asistente.activo { border-top: 2px solid var(--principal); }
+
+  /* Inicio: tablero del día */
+  .inicio { gap: 14px; }
+  .saludo h2 { font-size: 28px; }
+  .escanear {
+    display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 14px 16px;
+    background: var(--principal); color: var(--sobre-principal); border-radius: 14px; text-decoration: none;
+  }
+  .escanear span { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+  .escanear b { font-family: "Archivo", system-ui, sans-serif; font-size: 20px; }
+  .escanear small { opacity: 0.85; font-size: 14px; }
+  .decirlo { font: inherit; font-size: 14px; text-align: left; background: none; border: 0; padding: 0 2px; color: var(--tenue); cursor: pointer; min-height: 32px; }
+  .kpis.seis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  a.kpi { text-decoration: none; color: var(--texto); }
+  .kpi.pide { border-color: var(--acento); }
+  .kpi.pide strong { color: var(--acento); }
+  .vacio { font-family: "Kalam", cursive; font-size: 19px; color: var(--tenue); padding: 6px 2px; }
+  .grafico { width: 100%; height: auto; display: block; font-family: inherit; }
+  .lista { display: flex; flex-direction: column; padding: 2px 12px; }
+  .lista a { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; min-height: 48px; text-decoration: none; color: var(--texto); }
+  .lista a + a { border-top: 1px solid var(--linea); }
+  .lista a > span:first-of-type { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  .lista small { color: var(--tenue); font-size: 13px; }
+  .lista svg { color: var(--acento); flex: none; }
+  .boton.con-icono { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .asistente .boton.con-icono { display: flex; }
+
+  /* Barra del asistente: escribir o hablar */
+  .asistente-fila { display: flex; gap: 8px; align-items: center; }
+  .asistente-fila input { flex: 1; min-width: 0; }
+  .boton.icono { width: 52px; height: 52px; padding: 0; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+  .boton.icono.oyendo { box-shadow: 0 0 0 5px color-mix(in srgb, var(--principal) 28%, transparent); }
+  .asistente .boton.plano.chico { align-self: center; width: auto; padding: 4px 10px; font-size: 13px; font-weight: 600; }
+  &.con-asistente main { padding-bottom: 230px; }
 }

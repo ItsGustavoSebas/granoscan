@@ -24,6 +24,7 @@ type Textos = Record<string, string>;
 const es: Textos = {
   'idioma': 'Idioma',
   'idioma.borrador': 'Traducción en borrador: falta la revisión de un hablante.',
+  'nav.inicio': 'Inicio',
   'nav.recepcion': 'Recepción',
   'nav.historial': 'Historial',
   'nav.panel': 'Panel',
@@ -112,6 +113,7 @@ const es: Textos = {
 
 const en: Textos = {
   'idioma': 'Language',
+  'nav.inicio': 'Home',
   'nav.recepcion': 'Intake',
   'nav.historial': 'History',
   'nav.panel': 'Dashboard',
@@ -192,6 +194,7 @@ const en: Textos = {
 
 const pt: Textos = {
   'idioma': 'Idioma',
+  'nav.inicio': 'Início',
   'nav.recepcion': 'Recepção',
   'nav.historial': 'Histórico',
   'nav.panel': 'Painel',
@@ -272,6 +275,7 @@ const pt: Textos = {
 
 const de: Textos = {
   'idioma': 'Sprache',
+  'nav.inicio': 'Start',
   'nav.recepcion': 'Annahme',
   'nav.historial': 'Verlauf',
   'nav.panel': 'Übersicht',
