@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { cargarRecepciones, filtrarPeriodo, fuera, SelectorPeriodo, type Fila } from './Panel';
 import { enlaceBoleta } from './componentes';
 import { num } from './descuento';
+import { usePantalla } from './asistente';
 
 // Historial de recepciones del acopio, pensado para el celular: tarjetas y un buscador.
 export default function Historial() {
@@ -27,6 +28,39 @@ export default function Historial() {
       [f.placa, f.productor_texto, f.usuarios?.nombre, String(f.numero)].some((v) => (v ?? '').toLowerCase().includes(q)),
     );
   }, [filas, buscar, periodo]);
+
+  usePantalla({
+    nombre: 'historial',
+    estado: () => ({
+      busqueda: buscar,
+      periodo,
+      recepciones_en_pantalla: vistas.length,
+      primeras: vistas.slice(0, 8).map((f) => ({ numero: f.numero, placa: f.placa, productor: f.productor_texto, descuento: f.descuento_total, estado: f.estado })),
+    }),
+    acciones: () => ({
+      buscar: {
+        descripcion: 'Buscar recepciones por placa, productor o número. args: {"texto": "..."} (texto vacío quita la búsqueda)',
+        hacer: (x) => {
+          setBuscar(String(x.texto ?? ''));
+          return x.texto ? `Busco ${x.texto}.` : 'Quité la búsqueda.';
+        },
+      },
+      abrir_boleta: {
+        descripcion: 'Abrir la boleta de una recepción. args: {"numero": 12}',
+        hacer: (x) => {
+          const f = filas.find((y) => y.numero === Number(x.numero));
+          if (!f) return `No encuentro la boleta número ${x.numero}.`;
+          location.href = enlaceBoleta(f.codigo_publico);
+          return `Abro la boleta número ${f.numero}.`;
+        },
+      },
+    }),
+    ayuda: () => 'Este es el historial. Puede pedirme: busca la placa tal, abre la boleta número tal, o nueva recepción.',
+    reglas: (x) => {
+      if (x.split(' ').length <= 3 && /\b(nueva|recepcion)/.test(x)) return (location.hash = '#/app'), true;
+      return false;
+    },
+  });
 
   return (
     <div className="columna">

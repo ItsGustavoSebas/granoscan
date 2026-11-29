@@ -2,12 +2,18 @@ import { useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import { Barras, Boleta, BotonPdf, CodigoQR, enlaceBoleta, FotoMarcada, Leyenda, type DatosBoleta } from './componentes';
 import type { Clase, Grano } from './tipos';
+import { useIdioma } from './i18n';
+import { useAsistente, usePantalla } from './asistente';
+import { exportarBoletaPdf } from './componentes';
+import { num } from './descuento';
 
 // Página a la que lleva el QR. No necesita cuenta.
 export default function BoletaPublica({ codigo }: { codigo: string }) {
   const [datos, setDatos] = useState<DatosBoleta | null>(null);
   const [fotos, setFotos] = useState<{ url: string; granos: Grano[] }[]>([]);
   const [estado, setEstado] = useState<'cargando' | 'lista' | 'no' | 'error'>('cargando');
+  const { t } = useIdioma();
+  const { decir } = useAsistente();
 
   useEffect(() => {
     if (!supabase) return setEstado('error');
@@ -44,15 +50,45 @@ export default function BoletaPublica({ codigo }: { codigo: string }) {
     })();
   }, [codigo]);
 
+  const leer = () =>
+    datos
+      ? `Boleta número ${datos.numero}. Placa ${datos.placa || 'sin dato'}. Fuera de calidad: ${num(100 - datos.porcentajes.sano)} por ciento. ` +
+        (datos.rechazo ? 'La carga fue rechazada. ' : `Descuento: ${num(datos.descuento_total ?? 0)} por ciento. `) +
+        'Para guardarla, diga: descargar.'
+      : 'La boleta todavía se está cargando.';
+
+  usePantalla({
+    nombre: 'boleta',
+    estado: () => ({ boleta: datos }),
+    acciones: () => ({
+      descargar_pdf: {
+        descripcion: 'Descargar esta boleta en PDF. Sin args.',
+        hacer: async () => (datos && (await exportarBoletaPdf(datos, codigo)) ? 'Descargué la boleta en PDF.' : 'No pude generar el PDF. Intente con el botón.'),
+      },
+      leer_boleta: { descripcion: 'Leer la boleta en voz alta. Sin args.', hacer: leer },
+    }),
+    ayuda: () => 'Esta es la boleta de la recepción. Puede pedirme: léela, o descargar.',
+    alActivar: () => decir(leer()),
+    reglas: (x) => {
+      if (x.split(' ').length > 3) return false;
+      if (/\b(pdf|descarg|guardar)/.test(x)) {
+        void (async () => decir(datos && (await exportarBoletaPdf(datos, codigo)) ? 'Descargué la boleta en PDF.' : 'No pude generar el PDF.'))();
+        return true;
+      }
+      if (/\b(lee|leer|leela)/.test(x)) return decir(leer()), true;
+      return false;
+    },
+  });
+
   return (
     <div className="columna">
-      <h2>Boleta verificada</h2>
-      {estado === 'cargando' && <p className="tenue">Cargando la boleta…</p>}
-      {estado === 'no' && <p className="error">No existe una boleta con este código.</p>}
-      {estado === 'error' && <p className="error">No se pudo cargar la boleta. Revisa la conexión y vuelve a intentar.</p>}
+      <h2>{t('bol.verificada')}</h2>
+      {estado === 'cargando' && <p className="tenue">{t('bol.cargando')}</p>}
+      {estado === 'no' && <p className="error">{t('bol.noExiste')}</p>}
+      {estado === 'error' && <p className="error">{t('bol.error')}</p>}
       {datos && (
         <>
-          <p className="tenue">Este es el registro original de la recepción, tal como quedó guardado.</p>
+          <p className="tenue">{t('bol.original')}</p>
           <Boleta d={datos} />
           <Barras porcentajes={datos.porcentajes} />
           {fotos.map((f) => (
@@ -62,8 +98,8 @@ export default function BoletaPublica({ codigo }: { codigo: string }) {
           <div className="tarjeta qrfila">
             <CodigoQR texto={enlaceBoleta(codigo)} />
             <div>
-              <b>Código de esta boleta</b>
-              <p className="tenue">Quien lo escanee verá esta misma página.</p>
+              <b>{t('bol.codigo')}</b>
+              <p className="tenue">{t('bol.codigoDetalle')}</p>
             </div>
           </div>
           <BotonPdf d={datos} codigo={codigo} />

@@ -3,7 +3,7 @@
 //   1. se detecta el color de la bandeja y se separa lo que no es bandeja;
 //   2. se agrupan los píxeles en granos;
 //   3. cada grano se clasifica con reglas de color y forma.
-import type { Clase, Grano, Resultado } from '../tipos';
+import type { Aviso, Clase, Grano, Resultado } from '../tipos';
 
 export const VERSION_MODELO = 'reglas-0.1';
 
@@ -14,6 +14,10 @@ export const AJUSTES = {
   saturacionFondo: 0.2, // la bandeja debe tener al menos esta saturación
   brilloMinimo: 0.13, // por debajo de esto es sombra y cuenta como fondo
   ruido: 0.1, // manchas menores a esta fracción del grano mediano se ignoran
+  avisoOscura: 0.3, // brillo medio de la foto por debajo de esto = foto oscura
+  avisoEncuadre: 0.22, // fracción de la foto ocupada por mesa u otras cosas que no son bandeja
+  avisoAmontonados: 0.35, // fracción de granos que hubo que separar porque estaban pegados
+  avisoPocos: 40, // menos granos que esto = muestra poco representativa
   pegados: 1.4, // área mayor a N veces la mediana = varios granos juntos
   separacionCentros: 1.15, // distancia mínima entre centros de granos pegados, en radios del grano mediano
   profundidadCentro: 0.5, // qué tan adentro debe estar un centro, en radios del grano mediano
@@ -277,7 +281,22 @@ export function analizarPixeles(data: ArrayLike<number>, w: number, h: number): 
   }
   const total = Object.values(conteo).reduce((a, b) => a + b, 0);
 
-  return { ancho: w, alto: h, granos, conteo, porcentajes, total, dudosos, versionModelo: VERSION_MODELO };
+  // 6. Avisos sobre la foto.
+  const avisos: Aviso[] = [];
+  let brillo = 0;
+  let muestras = 0;
+  for (let i = 0; i < n; i += 7) {
+    brillo += Math.max(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]) / 255;
+    muestras++;
+  }
+  if (brillo / muestras < A.avisoOscura) avisos.push('oscura');
+  const fueraDeBandeja = comps.filter((c) => c.borde && c.area >= areaMed * 3).reduce((a, c) => a + c.area, 0);
+  if (fueraDeBandeja / n > A.avisoEncuadre) avisos.push('encuadre');
+  const pegados = validos.filter((c) => c.partido || c.area > areaMed * A.pegados).length;
+  if (validos.length > 0 && pegados / validos.length > A.avisoAmontonados) avisos.push('amontonados');
+  if (total > 0 && total < A.avisoPocos) avisos.push('pocos');
+
+  return { ancho: w, alto: h, granos, conteo, porcentajes, total, dudosos, versionModelo: VERSION_MODELO, avisos };
 }
 
 // Resume una o varias fotos de la misma muestra: conteo y porcentaje por clase, ponderado por área.

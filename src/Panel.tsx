@@ -3,6 +3,7 @@ import { supabase } from './supabase';
 import { num } from './descuento';
 import { Barras, enlaceBoleta } from './componentes';
 import { CLASES, type Clase, type Perfil } from './tipos';
+import { useAsistente, usePantalla } from './asistente';
 
 export interface Fila {
   id: string;
@@ -142,6 +143,7 @@ export default function Panel({ perfil }: { perfil: Perfil }) {
   const [motivo, setMotivo] = useState('');
   const [anulando, setAnulando] = useState(false);
   const esJefe = perfil.rol === 'jefe';
+  const { decir } = useAsistente();
 
   async function cargar() {
     const r = await cargarRecepciones();
@@ -171,6 +173,54 @@ export default function Panel({ perfil }: { perfil: Perfil }) {
   const porRecibidor = useMemo(() => agrupar(validas, (f) => f.usuarios?.nombre ?? 'Sin nombre'), [validas]);
   const porProductor = useMemo(() => agrupar(validas, productorDe), [validas]);
   const alertas = useMemo(() => alertasDe(validas), [validas]);
+
+  usePantalla({
+    nombre: 'panel del acopio',
+    estado: () => ({
+      periodo,
+      camiones: validas.length,
+      toneladas: Math.round(toneladas * 10) / 10,
+      fuera_de_calidad_promedio: fueraMedia != null ? Math.round(fueraMedia * 10) / 10 : null,
+      rechazadas,
+      para_revisar: alertas.size,
+      por_recibidor: porRecibidor.slice(0, 8),
+      por_productor: porProductor.slice(0, 8),
+    }),
+    acciones: () => ({
+      cambiar_periodo: {
+        descripcion: 'Cambiar el periodo que muestra el panel. args: {"periodo": "hoy" | "7" | "30" | "todo"}',
+        hacer: (x) => {
+          setPeriodo(String(x.periodo ?? 'todo'));
+          return 'Cambié el periodo.';
+        },
+      },
+      ver_productor: {
+        descripcion: 'Abrir la ficha de un productor de la lista por_productor. args: {"nombre": "..."}',
+        hacer: (x) => {
+          const g = porProductor.find((y) => y.nombre.toLowerCase().includes(String(x.nombre ?? '').toLowerCase()));
+          if (!g) return 'No encuentro a ese productor.';
+          setProductorVisto(g.nombre);
+          return `Abro la ficha de ${g.nombre}.`;
+        },
+      },
+      exportar_csv: {
+        descripcion: 'Descargar las recepciones en un archivo para Excel. Sin args.',
+        hacer: () => {
+          exportarCsv(filas);
+          return 'Descargué el archivo.';
+        },
+      },
+    }),
+    ayuda: () =>
+      'Este es el panel. Puede preguntarme cuántos camiones llegaron, qué recibidor descuenta más o cómo viene un productor. También: cambia el periodo, o descarga el archivo.',
+    alActivar: () =>
+      decir(
+        `Este es el panel. Hay ${validas.length} camiones en el periodo` +
+          (fueraMedia != null ? `, con ${num(fueraMedia)} por ciento fuera de calidad en promedio` : '') +
+          (alertas.size ? `, y ${alertas.size} para revisar.` : '.') +
+          ' Pregúnteme lo que necesite.',
+      ),
+  });
 
   async function anular() {
     if (!supabase || !porAnular || !motivo.trim()) return;

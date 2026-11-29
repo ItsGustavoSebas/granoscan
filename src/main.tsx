@@ -8,6 +8,8 @@ import Panel from './Panel';
 import Historial from './Historial';
 import Descuentos from './Descuentos';
 import BoletaPublica from './BoletaPublica';
+import { AvisoBorrador, ProveedorIdioma, SelectorIdioma, useIdioma } from './i18n';
+import { ProveedorAsistente } from './asistente';
 import '@/styles/globals.css';
 import './estilos.css';
 import { Portada } from '@/components/portada/portada';
@@ -27,6 +29,7 @@ function Entrar({ alProbar }: { alProbar: () => void }) {
   const [clave, setClave] = useState('');
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
+  const { t } = useIdioma();
 
   async function entrar(e: React.FormEvent) {
     e.preventDefault();
@@ -34,28 +37,33 @@ function Entrar({ alProbar }: { alProbar: () => void }) {
     setOcupado(true);
     setError('');
     const { error } = await supabase.auth.signInWithPassword({ email: correo.trim(), password: clave });
-    if (error) setError('Correo o contraseña incorrectos.');
+    if (error) {
+      // 400 = correo o contraseña mal. Cualquier otra cosa es un problema de configuración o de red.
+      if (error.status === 400) setError(t('entrar.malas'));
+      else if (error.status === 401) setError('La app no pudo conectarse a Supabase: la clave configurada no es válida. Avisa a quien administra la app.');
+      else setError('No se pudo entrar: ' + error.message + '. Revisa la conexión y vuelve a intentar.');
+    }
     setOcupado(false);
   }
 
   return (
     <form className="columna" onSubmit={entrar}>
-      <h2>Entrar</h2>
+      <h2>{t('entrar')}</h2>
       {!supabase && <p className="aviso">Falta la clave de Supabase en el archivo .env. Solo está disponible el modo de prueba.</p>}
       {error && <p className="error">{error}</p>}
       <label>
-        Correo
+        {t('entrar.correo')}
         <input id="correo" type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} autoComplete="username" required />
       </label>
       <label>
-        Contraseña
+        {t('entrar.clave')}
         <input id="clave" type="password" value={clave} onChange={(e) => setClave(e.target.value)} autoComplete="current-password" required />
       </label>
       <button className="boton pri" disabled={ocupado || !supabase}>
-        {ocupado ? 'Entrando…' : 'Entrar'}
+        {ocupado ? t('entrar.entrando') : t('entrar')}
       </button>
       <button type="button" className="boton sec" onClick={alProbar}>
-        Probar sin cuenta
+        {t('entrar.probar')}
       </button>
     </form>
   );
@@ -68,6 +76,7 @@ function App() {
   const [listo, setListo] = useState(!supabase);
   const [prueba, setPrueba] = useState(false);
   const [sinPerfil, setSinPerfil] = useState(false);
+  const { t } = useIdioma();
 
   useEffect(() => {
     if (!supabase) return;
@@ -100,7 +109,7 @@ function App() {
   const publica = ruta.startsWith('/b/');
   let contenido: React.ReactNode;
   if (publica) contenido = <BoletaPublica codigo={ruta.slice(3)} />;
-  else if (!listo) contenido = <p className="tenue columna">Cargando…</p>;
+  else if (!listo) contenido = <p className="tenue columna">{t('cargando')}</p>;
   else if (prueba && !perfil) contenido = <Recibidor perfil={null} />;
   else if (!sesion) contenido = <Entrar alProbar={() => setPrueba(true)} />;
   else if (!perfil)
@@ -108,7 +117,7 @@ function App() {
       <div className="columna">
         {sinPerfil && <p className="error">Tu cuenta todavía no está vinculada a un acopio. Pide que la vinculen y vuelve a entrar.</p>}
         <button className="boton sec" onClick={() => supabase?.auth.signOut()}>
-          Salir
+          {t('nav.salir')}
         </button>
       </div>
     );
@@ -117,8 +126,12 @@ function App() {
   else if (ruta === '/descuentos') contenido = <Descuentos perfil={perfil} />;
   else contenido = <Recibidor perfil={perfil} />;
 
+  // El asistente de voz acompaña en todas las pantallas de la app, menos en la de entrada.
+  const conAsistente = publica || !!perfil || prueba;
+
   return (
-    <div className="gs">
+    <ProveedorAsistente visible={conAsistente}>
+    <div className={conAsistente ? 'gs con-asistente' : 'gs'}>
       <header className="cabecera">
         <a className="marca" href={publica ? '#/' : '#/app'}>
           <span className="logo" />
@@ -127,34 +140,45 @@ function App() {
         {!publica && perfil && (
           <nav>
             <a href="#/app" className={ruta === '/app' ? 'activo' : ''}>
-              Recepción
+              {t('nav.recepcion')}
             </a>
             <a href="#/historial" className={ruta === '/historial' ? 'activo' : ''}>
-              Historial
+              {t('nav.historial')}
             </a>
             <a href="#/panel" className={ruta === '/panel' || ruta === '/descuentos' ? 'activo' : ''}>
-              Panel
+              {t('nav.panel')}
             </a>
             <button className="enlace" onClick={() => supabase?.auth.signOut()}>
-              Salir
+              {t('nav.salir')}
             </button>
           </nav>
         )}
         {!publica && prueba && !perfil && (
           <nav>
             <button className="enlace" onClick={() => setPrueba(false)}>
-              Entrar con cuenta
+              {t('nav.conCuenta')}
             </button>
           </nav>
         )}
       </header>
-      <main>{contenido}</main>
+      <div className="franja-idioma">
+        <SelectorIdioma />
+      </div>
+      <main>
+        <div className="columna">
+          <AvisoBorrador />
+        </div>
+        {contenido}
+      </main>
     </div>
+    </ProveedorAsistente>
   );
 }
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <ProveedorIdioma>
+      <App />
+    </ProveedorIdioma>
   </StrictMode>,
 );

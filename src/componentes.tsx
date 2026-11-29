@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
-import { CLASES, COLOR, NOMBRE, type Clase, type Grano } from './tipos';
+import { CLASES, COLOR, type Clase, type Grano } from './tipos';
+import { useIdioma } from './i18n';
 import { dibujar } from './vision/dibujar';
 import { num } from './descuento';
 
@@ -76,11 +77,12 @@ export function FotoMarcada({
 }
 
 export function Barras({ porcentajes }: { porcentajes: Record<Clase, number> }) {
+  const { t } = useIdioma();
   return (
     <div className="tarjeta barras">
       {CLASES.map((c) => (
         <div className="barra" key={c}>
-          <span>{NOMBRE[c]}</span>
+          <span>{t('clase.' + c)}</span>
           <div>
             <i style={{ width: `${Math.max(porcentajes[c] ?? 0, 1.5)}%`, background: COLOR[c] }} />
           </div>
@@ -92,12 +94,13 @@ export function Barras({ porcentajes }: { porcentajes: Record<Clase, number> }) 
 }
 
 export function Leyenda() {
+  const { t } = useIdioma();
   return (
     <div className="leyenda">
       {CLASES.filter((c) => c !== 'sano').map((c) => (
         <span key={c}>
           <i style={{ borderColor: COLOR[c] }} />
-          {NOMBRE[c]}
+          {t('clase.' + c)}
         </span>
       ))}
     </div>
@@ -130,28 +133,29 @@ export interface DatosBoleta {
 
 export function Boleta({ d, children }: { d: DatosBoleta; children?: React.ReactNode }) {
   const fuera = 100 - (d.porcentajes.sano ?? 0);
+  const { t } = useIdioma();
   return (
     <>
-      {d.anulada != null && <p className="error"><b>Boleta anulada.</b> {d.anulada}</p>}
-      {d.rechazo && <p className="error"><b>Carga rechazada.</b> {d.rechazo}</p>}
+      {d.anulada != null && <p className="error"><b>{t('bol.anulada')}</b> {d.anulada}</p>}
+      {d.rechazo && <p className="error"><b>{t('res.rechazada')}</b> {d.rechazo}</p>}
       <div className="tarjeta">
-        <Fila a="Boleta" b={d.numero != null ? `N.º ${String(d.numero).padStart(6, '0')}` : 'Sin guardar'} />
-        {d.acopio && <Fila a="Acopio" b={d.acopio} />}
-        <Fila a="Fecha" b={new Date(d.capturada_en).toLocaleString('es-BO', { dateStyle: 'short', timeStyle: 'short' })} />
-        <Fila a="Placa" b={d.placa || '—'} />
-        {d.productor !== undefined && <Fila a="Productor" b={d.productor || '—'} />}
-        <Fila a="Peso bruto" b={d.peso_bruto_t != null ? `${num(d.peso_bruto_t, 2)} t` : '—'} />
-        <Fila a="Humedad" b={d.humedad != null ? `${num(d.humedad)} %` : '—'} />
-        <Fila a="Granos contados" b={String(d.granos_total ?? '—')} />
-        <Fila a="Fuera de calidad" b={`${num(fuera)} %`} />
+        <Fila a={t('bol.boleta')} b={d.numero != null ? `N.º ${String(d.numero).padStart(6, '0')}` : t('bol.sinGuardar')} />
+        {d.acopio && <Fila a={t('bol.acopio')} b={d.acopio} />}
+        <Fila a={t('bol.fecha')} b={new Date(d.capturada_en).toLocaleString('es-BO', { dateStyle: 'short', timeStyle: 'short' })} />
+        <Fila a={t('bol.placa')} b={d.placa || '—'} />
+        {d.productor !== undefined && <Fila a={t('rec.productor')} b={d.productor || '—'} />}
+        <Fila a={t('bol.pesoBruto')} b={d.peso_bruto_t != null ? `${num(d.peso_bruto_t, 2)} t` : '—'} />
+        <Fila a={t('bol.humedad')} b={d.humedad != null ? `${num(d.humedad)} %` : '—'} />
+        <Fila a={t('bol.granos')} b={String(d.granos_total ?? '—')} />
+        <Fila a={t('bol.fuera')} b={`${num(fuera)} %`} />
       </div>
       <div className="tarjeta grande">
         <div>
-          <small>Descuento</small>
+          <small>{t('res.descuento')}</small>
           <strong className="acento">{num(d.descuento_total ?? 0)} %</strong>
         </div>
         <div className="der">
-          <small>Peso neto</small>
+          <small>{t('res.neto')}</small>
           <strong>{d.peso_neto_t != null ? `${num(d.peso_neto_t, 2)} t` : '—'}</strong>
         </div>
       </div>
@@ -169,26 +173,33 @@ function Fila({ a, b }: { a: string; b: string }) {
   );
 }
 
+// Genera y descarga la boleta en PDF con la foto que está en pantalla. Devuelve si lo logró.
+export async function exportarBoletaPdf(d: DatosBoleta, codigo: string | null): Promise<boolean> {
+  try {
+    const { exportarPdf } = await import('./pdf');
+    await exportarPdf(d, codigo ? enlaceBoleta(codigo) : null, document.querySelector<HTMLCanvasElement>('canvas.foto'));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // Botón que descarga la boleta en PDF, con el QR y la foto que está en pantalla.
 export function BotonPdf({ d, codigo }: { d: DatosBoleta; codigo: string | null }) {
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
+  const { t } = useIdioma();
   async function descargar() {
     setOcupado(true);
     setError('');
-    try {
-      const { exportarPdf } = await import('./pdf');
-      await exportarPdf(d, codigo ? enlaceBoleta(codigo) : null, document.querySelector<HTMLCanvasElement>('canvas.foto'));
-    } catch {
-      setError('No se pudo generar el PDF. Vuelve a intentar.');
-    }
+    if (!(await exportarBoletaPdf(d, codigo))) setError(t('bol.pdfError'));
     setOcupado(false);
   }
   return (
     <>
       {error && <p className="error">{error}</p>}
       <button className="boton sec" onClick={descargar} disabled={ocupado}>
-        {ocupado ? 'Generando PDF…' : 'Descargar PDF'}
+        {ocupado ? t('bol.pdfGenerando') : t('bol.pdf')}
       </button>
     </>
   );

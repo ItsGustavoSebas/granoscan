@@ -1,11 +1,18 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from './supabase';
 import { analizarImagen, resumir } from './vision/analizar';
+import { mosaicoDeGranos } from './vision/mosaico';
 import { calcularDescuento, num, REGLAS_EJEMPLO } from './descuento';
-import { CLASES, COLOR, NOMBRE, type Clase, type Perfil, type Regla, type Resultado } from './tipos';
+import { CLASES, COLOR, type Clase, type Perfil, type Regla, type Resultado } from './tipos';
+import { useIdioma } from './i18n';
 import { Barras, Boleta, BotonPdf, CodigoQR, enlaceBoleta, FotoMarcada, Leyenda, type DatosBoleta } from './componentes';
+import { Camara, type ControlCamara } from './Camara';
+import { numeroDicho, placaDicha } from './voz';
+import { useAsistente, usePantalla, type AccionAsistente } from './asistente';
+import { exportarBoletaPdf } from './componentes';
 
 type Paso = 'datos' | 'foto' | 'resultado' | 'boleta';
+const PASOS: Paso[] = ['datos', 'foto', 'resultado', 'boleta'];
 const MAX_FOTOS = 3;
 
 interface Correccion {
@@ -27,6 +34,21 @@ async function sha256(b: Blob) {
   return [...new Uint8Array(h)].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 
+// Lo que el asistente pregunta en el paso de datos, en orden.
+const CAMPOS = ['placa', 'productor', 'peso', 'humedad'] as const;
+const PREGUNTA: Record<(typeof CAMPOS)[number], string> = {
+  placa: 'Paso uno de cuatro. Dígame la placa del camión. Si no la tiene, diga: saltar.',
+  productor: '¿Cuál es el nombre del productor? Si no lo sabe, diga: saltar.',
+  peso: '¿Cuánto pesa la carga, en toneladas? Por ejemplo: veintiocho coma cuatro. Si no lo sabe, diga: saltar.',
+  humedad: '¿Qué humedad marcó su medidor? Si no la midió, diga: saltar.',
+};
+const AYUDA: Record<Paso, string> = {
+  datos: 'Estamos anotando los datos del camión. Responda lo que le pregunto, o diga saltar para dejarlo vacío. También puede escribir en la pantalla.',
+  foto: 'Ponga los granos en la bandeja, en una sola capa y sin amontonar. Sostenga el teléfono arriba de la bandeja hasta que llene la pantalla. Entonces diga: foto.',
+  resultado: 'Ya está el resultado. Los aros de color marcan los granos con defecto. Si está de acuerdo, diga: confirmar. Si quiere otra foto, diga: otra foto. Si un grano está mal, tóquelo en la pantalla.',
+  boleta: 'La recepción ya está lista. Muestre el código al productor. Para empezar otra, diga: nueva recepción.',
+};
+
 // Flujo del recibidor: datos del camión → fotos → resultado → boleta.
 // Sin perfil (modo de prueba) hace todo igual, pero no guarda.
 export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
@@ -44,6 +66,11 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
   const [error, setError] = useState('');
   const [guardada, setGuardada] = useState<{ numero: number; codigo: string } | null>(null);
   const [capturada, setCapturada] = useState(new Date().toISOString());
+  const [campo, setCampo] = useState(0);
+  const [sinCamara, setSinCamara] = useState(false);
+  const [notaIA, setNotaIA] = useState('');
+  const camara = useRef<ControlCamara>(null);
+  const { t } = useIdioma();
 
   // Tabla de descuentos vigente del acopio.
   useEffect(() => {
@@ -54,11 +81,11 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
       .order('version', { ascending: false })
       .limit(1)
       .then(({ data }) => {
-        const t = data?.[0] as any;
-        if (t?.reglas_descuento?.length) {
-          setTablaId(t.id);
+        const tabla = data?.[0] as any;
+        if (tabla?.reglas_descuento?.length) {
+          setTablaId(tabla.id);
           setReglas(
-            t.reglas_descuento.map((r: any) => ({
+            tabla.reglas_descuento.map((r: any) => ({
               factor: r.factor,
               tolerancia: +r.tolerancia,
               descuento_por_punto: +r.descuento_por_punto,
@@ -69,15 +96,16 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
       });
   }, [perfil]);
 
-  const pesoN = peso ? parseFloat(peso.replace(',', '.')) : null;
-  const humedadN = humedad ? parseFloat(humedad.replace(',', '.')) : null;
-  const resumen = useMemo(() => (tomas.length ? resumir(tomas.map((t) => t.resultado.granos)) : null), [tomas]);
+  const aNumero = (v: string) => (v ? parseFloat(v.replace(',', '.')) : null);
+  const pesoN = aNumero(peso);
+  const humedadN = aNumero(humedad);
+  const resumen = useMemo(() => (tomas.length ? resumir(tomas.map((x) => x.resultado.granos)) : null), [tomas]);
   const descuento = useMemo(
     () => (resumen ? calcularDescuento(resumen.porcentajes, humedadN, reglas) : null),
     [resumen, humedadN, reglas],
   );
   const neto = pesoN != null && descuento ? Math.round(pesoN * (1 - descuento.total / 100) * 1000) / 1000 : null;
-  const corregidos = tomas.reduce((a, t) => a + t.correcciones.length, 0);
+  const corregidos = tomas.reduce((a, x) => a + x.correcciones.length, 0);
 
   const datosBoleta: DatosBoleta | null =
     resumen && descuento
@@ -96,29 +124,270 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
         }
       : null;
 
-  async function alElegirFoto(e: React.ChangeEvent<HTMLInputElement>) {
-    const archivo = e.target.files?.[0];
-    e.target.value = '';
-    if (!archivo) return;
+  // ---- Asistente de voz -------------------------------------------------
+  const { activo: asistente, decir } = useAsistente();
+
+  // Va a la primera pregunta sin responder; si no queda ninguna, pasa a la foto.
+  function seguirDatos(v: { placa: string; productor: string; peso: string; humedad: string }, desde = 0) {
+    const orden = [v.placa, v.productor, v.peso, v.humedad];
+    let n = -1;
+    for (let k = desde; k < CAMPOS.length; k++) if (!orden[k]) { n = k; break; }
+    if (n < 0) {
+      setCampo(0);
+      setPaso(tomas.length ? 'resultado' : 'foto');
+    } else if (n === campo && paso === 'datos') decir(PREGUNTA[CAMPOS[n]]);
+    else {
+      setCampo(n);
+      setPaso('datos');
+    }
+  }
+
+  function siguienteCampo(desde: number) {
+    if (desde + 1 < CAMPOS.length) setCampo(desde + 1);
+    else {
+      setCampo(0);
+      setPaso(tomas.length ? 'resultado' : 'foto');
+    }
+  }
+
+  function tomarFoto() {
+    if (paso !== 'foto') {
+      setPaso('foto');
+      return false as const;
+    }
+    if (sinCamara) return 'Este teléfono no me deja usar la cámara desde aquí. Toque el botón tomar foto.';
+    camara.current?.capturar();
+    return false as const;
+  }
+
+  function textoResultado(r = resumen, d = descuento) {
+    if (!r || !d) return 'Todavía no hay un resultado. Primero tome la foto.';
+    const fuera = 100 - r.porcentajes.sano;
+    return (
+      `Conté ${r.total} granos. Fuera de calidad: ${num(fuera)} por ciento. ` +
+      (d.rechazo ? `Atención: la carga queda rechazada. ${d.rechazo.replace(/%/g, 'por ciento')}. ` : `El descuento es ${num(d.total)} por ciento. `) +
+      'Si está de acuerdo, diga: confirmar. Para tomar otra foto, diga: otra foto.'
+    );
+  }
+
+  // Lo que se puede pedir en cada paso. La IA elige entre estas acciones.
+  function acciones(): Record<string, AccionAsistente> {
+    const a: Record<string, AccionAsistente> = {
+      poner_datos: {
+        descripcion: 'Anotar datos del camión. args (todos opcionales, solo los que la persona dijo): {"placa": "1234-ABC", "productor": "nombre", "peso": "28,4" (toneladas), "humedad": "13,5" (porcentaje)}',
+        hacer: (x) => {
+          const v = {
+            placa: x.placa ? placaDicha(String(x.placa)) : placa,
+            productor: x.productor ? String(x.productor) : productor,
+            peso: x.peso != null ? (numeroDicho(String(x.peso)) ?? peso) : peso,
+            humedad: x.humedad != null ? (numeroDicho(String(x.humedad)) ?? humedad) : humedad,
+          };
+          setPlaca(v.placa);
+          setProductor(v.productor);
+          setPeso(v.peso);
+          setHumedad(v.humedad);
+          if (paso === 'datos') seguirDatos(v);
+          return paso === 'datos' ? false : 'Anotado.';
+        },
+      },
+      nueva_recepcion: { descripcion: 'Empezar una recepción nueva, borrando la actual. Sin args.', hacer: () => { nueva(); return false; } },
+    };
+    if (paso === 'datos') {
+      a.saltar_pregunta = { descripcion: 'Dejar vacío el dato que se está preguntando y pasar al siguiente. Sin args.', hacer: () => { siguienteCampo(campo); return false; } };
+      a.abrir_camara = { descripcion: 'Pasar a la foto de la muestra, abriendo la cámara. Sin args.', hacer: () => { setPaso('foto'); return false; } };
+    }
+    if (paso === 'foto') {
+      a.tomar_foto = { descripcion: 'Tomar la foto ahora. Sin args.', hacer: tomarFoto };
+      a.volver = { descripcion: 'Volver al paso anterior. Sin args.', hacer: () => { setPaso(tomas.length ? 'resultado' : 'datos'); return false; } };
+    }
+    if (paso === 'resultado') {
+      a.revisar_con_ia = { descripcion: 'Pedir a la IA que revise los granos dudosos de la foto. Sin args.', hacer: () => { void revisarConIA(); return false; } };
+      a.leer_resultado = { descripcion: 'Decir el resultado del análisis en voz alta. Sin args.', hacer: () => textoResultado() };
+      a.confirmar = { descripcion: 'Aceptar el resultado y guardar la recepción. Sin args.', hacer: () => { void confirmar(); return false; } };
+      a.otra_foto = { descripcion: 'Tomar otra foto de la misma muestra (máximo 3). Sin args.', hacer: () => (tomas.length >= MAX_FOTOS ? 'Ya hay tres fotos, que es el máximo.' : (setPaso('foto'), false)) };
+      a.quitar_foto = { descripcion: 'Quitar la foto que se está viendo. Sin args.', hacer: () => { quitarFoto(); return 'Quité la foto.'; } };
+      a.editar_datos = { descripcion: 'Volver a los datos del camión para corregirlos. Sin args.', hacer: () => { setPaso('datos'); return false; } };
+    }
+    if (paso === 'boleta') {
+      a.descargar_pdf = {
+        descripcion: 'Descargar la boleta en PDF. Sin args.',
+        hacer: async () => {
+          if (!datosBoleta) return 'Todavía no hay boleta.';
+          const ok = await exportarBoletaPdf(datosBoleta, guardada?.codigo ?? null);
+          return ok ? 'Descargué la boleta en PDF.' : 'No pude generar el PDF. Intente con el botón.';
+        },
+      };
+    }
+    return a;
+  }
+
+  usePantalla({
+    nombre: 'recepción',
+    estado: () => ({
+      paso,
+      pregunta_actual: paso === 'datos' ? CAMPOS[campo] : null,
+      datos: { placa, productor, peso, humedad },
+      fotos: tomas.length,
+      resultado: resumen ? { granos: resumen.total, porcentajes: resumen.porcentajes, dudosos: resumen.dudosos, descuento: descuento?.total, rechazo: descuento?.rechazo ?? null } : null,
+      boleta_guardada: guardada?.numero ?? null,
+      modo_prueba: !perfil,
+    }),
+    acciones,
+    ayuda: () => AYUDA[paso],
+    alActivar: () => {
+      if (paso === 'datos') {
+        setCampo(0);
+        decir('Hola. Soy el asistente de GranoScan y lo voy a guiar. ' + PREGUNTA.placa);
+      } else if (paso === 'foto') decir(AYUDA.foto);
+      else if (paso === 'resultado') decir(textoResultado());
+      else decir(AYUDA.boleta);
+    },
+    // Palabras clave: sin internet y al instante.
+    reglas: (x, crudo) => {
+      const dice = (...palabras: string[]) => palabras.some((w) => new RegExp(`\\b${w}`).test(x));
+      const corto = x.split(' ').length <= 3;
+      if (paso === 'datos') {
+        const c = CAMPOS[campo];
+        if (corto && dice('atras', 'anterior', 'volver')) return setCampo(Math.max(0, campo - 1)), true;
+        if (corto && dice('saltar', 'siguiente', 'no se', 'ninguno', 'omitir', 'no tengo', 'continuar')) return siguienteCampo(campo), true;
+        if (corto && dice('camara', 'foto')) return setPaso('foto'), true;
+        if (c === 'placa' && /^\d{3,4}-[A-Z]{3}$/.test(placaDicha(crudo))) return setPlaca(placaDicha(crudo)), siguienteCampo(campo), true;
+        if ((c === 'peso' || c === 'humedad') && corto && numeroDicho(crudo)) {
+          if (c === 'peso') setPeso(numeroDicho(crudo)!);
+          else setHumedad(numeroDicho(crudo)!);
+          return siguienteCampo(campo), true;
+        }
+        return false;
+      }
+      if (paso === 'foto') {
+        if (corto && dice('foto', 'tomar', 'capturar', 'listo', 'ya', 'ahora', 'dale')) {
+          const r = tomarFoto();
+          if (typeof r === 'string') decir(r);
+          return true;
+        }
+        if (corto && dice('atras', 'volver')) return setPaso(tomas.length ? 'resultado' : 'datos'), true;
+        return false;
+      }
+      if (paso === 'resultado') {
+        if (corto && dice('confirm', 'guardar', 'de acuerdo', 'si', 'acepto')) return void confirmar(), true;
+        if (corto && dice('otra', 'agregar')) {
+          if (tomas.length >= MAX_FOTOS) decir('Ya hay tres fotos, que es el máximo. Diga confirmar para guardar.');
+          else setPaso('foto');
+          return true;
+        }
+        if (corto && dice('resultado', 'cuanto')) return decir(textoResultado()), true;
+        return false;
+      }
+      if (paso === 'boleta') {
+        if (corto && dice('nueva', 'otra', 'siguiente', 'empezar')) return nueva(), true;
+        return false;
+      }
+      return false;
+    },
+    // Sin IA: en los datos, lo dicho se toma como respuesta a la pregunta actual.
+    sinIA: (crudo) => {
+      if (paso === 'datos') {
+        const c = CAMPOS[campo];
+        if (c === 'placa') setPlaca(placaDicha(crudo));
+        else if (c === 'productor') setProductor(crudo.charAt(0).toUpperCase() + crudo.slice(1));
+        else {
+          const n = numeroDicho(crudo);
+          if (!n) return decir('No entendí el número. Dígalo otra vez, o diga saltar.');
+          if (c === 'peso') setPeso(n);
+          else setHumedad(n);
+        }
+        return siguienteCampo(campo);
+      }
+      decir(AYUDA[paso]);
+    },
+  });
+
+  // Al cambiar de paso o de pregunta, el asistente dice qué toca.
+  useEffect(() => {
+    if (!asistente) return;
+    if (paso === 'datos') decir(PREGUNTA[CAMPOS[campo]]);
+    else if (paso === 'foto') {
+      decir(
+        (tomas.length ? 'Vamos con otra foto de la misma muestra. ' : 'Paso dos de cuatro: la foto. ') +
+          'Extienda los granos en la bandeja, en una sola capa. Sostenga el teléfono arriba, hasta que la bandeja llene la pantalla. Cuando esté listo, diga: foto.',
+      );
+    }
+    // Solo debe hablar cuando cambia el paso o la pregunta, no en cada cambio de estado.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paso, campo]);
+
+  function decirResultado(r = resumen, d = descuento) {
+    decir('Paso tres de cuatro: el resultado. ' + textoResultado(r, d));
+  }
+
+  // ---- Fotos ------------------------------------------------------------
+  async function procesarFoto(archivo: Blob) {
     setError('');
-    setOcupado('Analizando la foto…');
+    setOcupado(t('foto.analizando'));
     try {
       const r = await analizarImagen(archivo);
       if (r.resultado.total < 5) {
-        setError('No se encontraron granos. Revisa que la bandeja ocupe toda la foto y que haya buena luz.');
+        setError(t('foto.sinGranos'));
         setOcupado('');
+        if (asistente) decir('No encontré granos en la foto. Revise que la bandeja llene la pantalla y que haya buena luz. Cuando esté listo, diga: foto.');
         return;
       }
-      const nueva: Toma = { resultado: r.resultado, jpeg: r.jpeg, url: URL.createObjectURL(r.jpeg), correcciones: [] };
-      setTomas((t) => [...t, nueva].slice(0, MAX_FOTOS));
-      setActiva(Math.min(tomas.length, MAX_FOTOS - 1));
+      const nuevaToma: Toma = { resultado: r.resultado, jpeg: r.jpeg, url: URL.createObjectURL(r.jpeg), correcciones: [] };
+      const lista = [...tomas, nuevaToma].slice(0, MAX_FOTOS);
+      setTomas(lista);
+      setActiva(lista.length - 1);
       setElegido(-1);
       if (!tomas.length) setCapturada(new Date().toISOString());
       setPaso('resultado');
+      setNotaIA('');
+      if (asistente) {
+        const r2 = resumir(lista.map((x) => x.resultado.granos));
+        const aviso = r.resultado.avisos[0] ? t('aviso.' + r.resultado.avisos[0]) + ' ' : '';
+        decir('Paso tres de cuatro: el resultado. ' + aviso + textoResultado(r2, calcularDescuento(r2.porcentajes, humedadN, reglas)));
+      }
     } catch {
-      setError('No se pudo leer la foto. Prueba con otra.');
+      setError(t('foto.ilegible'));
+      if (asistente) decir('No pude leer la foto. Intente otra vez.');
     }
     setOcupado('');
+  }
+
+  // Le pide a la IA que mire solo los granos dudosos de la foto activa (máximo 36).
+  async function revisarConIA() {
+    const actual = tomas[activa];
+    if (!supabase || !actual) return;
+    const indices = actual.resultado.granos.map((g, i) => (g.confianza < 0.7 ? i : -1)).filter((i) => i >= 0).slice(0, 36);
+    if (!indices.length) return;
+    setOcupado(t('ia.revisando'));
+    setNotaIA('');
+    try {
+      const imagen = await mosaicoDeGranos(actual.url, actual.resultado.granos, indices);
+      const { data, error } = await supabase.functions.invoke('asistente', { body: { tipo: 'granos', imagen, cantidad: indices.length } });
+      if (error || !data?.clases) throw new Error('sin respuesta');
+      let cambiados = 0;
+      const granos = actual.resultado.granos.map((g, i) => {
+        const k = indices.indexOf(i);
+        if (k < 0) return g;
+        const clase = (data.clases[String(k + 1)] as Clase | undefined) ?? g.clase;
+        if (clase !== g.clase) cambiados++;
+        return { ...g, clase, confianza: 0.85 };
+      });
+      setTomas((lista) =>
+        lista.map((x, k) => (k === activa ? { ...x, resultado: { ...x.resultado, granos, versionModelo: x.resultado.versionModelo + '+ia' } } : x)),
+      );
+      setNotaIA(t('ia.listo', { n: indices.length, m: cambiados }));
+      if (asistente) decir(t('ia.listo', { n: indices.length, m: cambiados }));
+    } catch {
+      setNotaIA(t('ia.fallo'));
+      if (asistente) decir(t('ia.fallo'));
+    }
+    setOcupado('');
+  }
+
+  function alElegirFoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const archivo = e.target.files?.[0];
+    e.target.value = '';
+    if (archivo) void procesarFoto(archivo);
   }
 
   function quitarFoto() {
@@ -133,16 +402,16 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
   // Corrección manual: cambia la clase del grano elegido y deja registro del cambio.
   function corregir(clase: Clase) {
     setTomas((lista) =>
-      lista.map((t, k) => {
-        if (k !== activa) return t;
-        const grano = t.resultado.granos[elegido];
-        if (!grano || grano.clase === clase) return t;
-        const previa = t.correcciones.find((c) => c.indice === elegido);
+      lista.map((x, k) => {
+        if (k !== activa) return x;
+        const grano = x.resultado.granos[elegido];
+        if (!grano || grano.clase === clase) return x;
+        const previa = x.correcciones.find((c) => c.indice === elegido);
         const original = previa?.clase_modelo ?? grano.clase;
-        const correcciones = t.correcciones.filter((c) => c.indice !== elegido);
+        const correcciones = x.correcciones.filter((c) => c.indice !== elegido);
         if (clase !== original) correcciones.push({ indice: elegido, clase_modelo: original, clase_corregida: clase });
-        const granos = t.resultado.granos.map((g, i) => (i === elegido ? { ...g, clase, confianza: 1 } : g));
-        return { ...t, correcciones, resultado: { ...t.resultado, granos } };
+        const granos = x.resultado.granos.map((g, i) => (i === elegido ? { ...g, clase, confianza: 1 } : g));
+        return { ...x, correcciones, resultado: { ...x.resultado, granos } };
       }),
     );
     setElegido(-1);
@@ -153,10 +422,11 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
     if (!supabase || !perfil) {
       setGuardada(null);
       setPaso('boleta');
+      if (asistente) decir('Paso cuatro de cuatro. Esta es la boleta. Como está en modo de prueba, no se guardó. Para empezar otra, diga: nueva recepción.');
       return;
     }
     setError('');
-    setOcupado('Guardando la recepción…');
+    setOcupado(t('res.guardando'));
     try {
       const id = crypto.randomUUID();
       const { data: rec, error: e1 } = await supabase
@@ -184,9 +454,9 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
       if (e1) throw e1;
 
       for (let k = 0; k < tomas.length; k++) {
-        const t = tomas[k];
+        const x = tomas[k];
         const ruta = `${perfil.acopio_id}/${id}/${k + 1}.jpg`;
-        const { error: e2 } = await supabase.storage.from('fotos').upload(ruta, t.jpeg, { contentType: 'image/jpeg' });
+        const { error: e2 } = await supabase.storage.from('fotos').upload(ruta, x.jpeg, { contentType: 'image/jpeg' });
         if (e2) throw e2;
         const { data: foto, error: e3 } = await supabase
           .from('fotos')
@@ -194,17 +464,17 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
             recepcion_id: id,
             orden: k + 1,
             ruta,
-            hash_sha256: await sha256(t.jpeg),
-            ancho: t.resultado.ancho,
-            alto: t.resultado.alto,
-            granos: t.resultado.granos,
+            hash_sha256: await sha256(x.jpeg),
+            ancho: x.resultado.ancho,
+            alto: x.resultado.alto,
+            granos: x.resultado.granos,
           })
           .select('id')
           .single();
         if (e3) throw e3;
-        if (t.correcciones.length) {
+        if (x.correcciones.length) {
           const { error: e5 } = await supabase.from('correcciones').insert(
-            t.correcciones.map((c) => ({
+            x.correcciones.map((c) => ({
               foto_id: foto.id,
               indice_grano: c.indice,
               clase_modelo: c.clase_modelo,
@@ -227,15 +497,18 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
       if (e4) throw e4;
       setGuardada({ numero: rec.numero, codigo: rec.codigo_publico });
       setPaso('boleta');
+      if (asistente) {
+        decir(`Paso cuatro de cuatro. Recepción guardada, boleta número ${rec.numero}. Muestre el código al productor para que lo escanee con su teléfono. Para empezar otra, diga: nueva recepción.`);
+      }
     } catch (err: any) {
-      setError('No se guardó la recepción: ' + (err?.message ?? 'error desconocido') + '. Revisa la conexión y vuelve a intentar.');
+      setError(t('res.noGuardo', { motivo: err?.message ?? '?' }));
+      if (asistente) decir('No se pudo guardar. Revise la señal del teléfono y diga confirmar otra vez.');
     }
     setOcupado('');
   }
 
   function nueva() {
-    tomas.forEach((t) => URL.revokeObjectURL(t.url));
-    setPaso('datos');
+    tomas.forEach((x) => URL.revokeObjectURL(x.url));
     setPlaca('');
     setProductor('');
     setPeso('');
@@ -245,10 +518,13 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
     setElegido(-1);
     setGuardada(null);
     setError('');
+    setCampo(0);
+    setPaso('datos');
   }
 
   const toma = tomas[activa];
   const granoElegido = toma?.resultado.granos[elegido];
+  const campoActivo = asistente && paso === 'datos' ? CAMPOS[campo] : null;
 
   return (
     <div className="columna">
@@ -257,66 +533,78 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
           <div className="tarjeta">{ocupado}</div>
         </div>
       )}
-      {!perfil && <p className="aviso">Modo de prueba: la recepción no se guarda y los descuentos son de ejemplo.</p>}
+      <div className="pasos" aria-label={`Paso ${PASOS.indexOf(paso) + 1} de 4`}>
+        {PASOS.map((p, k) => (
+          <i key={p} className={k <= PASOS.indexOf(paso) ? 'hecho' : ''} />
+        ))}
+      </div>
+      {!perfil && <p className="aviso">{t('prueba.aviso')}</p>}
       {error && <p className="error">{error}</p>}
 
       {paso === 'datos' && (
         <>
-          <h2>Nueva recepción</h2>
-          <label>
-            Placa del camión
+          <h2>{t('rec.nueva')}</h2>
+          <label className={campoActivo === 'placa' ? 'preguntando' : ''}>
+            {t('rec.placa')}
             <input id="placa" value={placa} onChange={(e) => setPlaca(e.target.value.toUpperCase())} placeholder="1234-ABC" autoCapitalize="characters" />
           </label>
-          <label>
-            Productor
-            <input id="productor" value={productor} onChange={(e) => setProductor(e.target.value)} placeholder="Nombre del productor" />
+          <label className={campoActivo === 'productor' ? 'preguntando' : ''}>
+            {t('rec.productor')}
+            <input id="productor" value={productor} onChange={(e) => setProductor(e.target.value)} placeholder={t('rec.productor.ej')} />
           </label>
           <div className="dos">
-            <label>
-              Peso bruto (t)
+            <label className={campoActivo === 'peso' ? 'preguntando' : ''}>
+              {t('rec.peso')}
               <input id="peso" value={peso} onChange={(e) => setPeso(e.target.value)} inputMode="decimal" placeholder="28,40" />
             </label>
-            <label>
-              Humedad (%)
+            <label className={campoActivo === 'humedad' ? 'preguntando' : ''}>
+              {t('rec.humedad')}
               <input id="humedad" value={humedad} onChange={(e) => setHumedad(e.target.value)} inputMode="decimal" placeholder="13,5" />
             </label>
           </div>
           <button className="boton pri" onClick={() => setPaso(tomas.length ? 'resultado' : 'foto')}>
-            Continuar
+            {t('continuar')}
           </button>
         </>
       )}
 
       {paso === 'foto' && (
         <>
-          <h2>{tomas.length ? `Foto ${tomas.length + 1} de la muestra` : 'Foto de la muestra'}</h2>
+          <h2>{tomas.length ? t('foto.tituloN', { n: tomas.length + 1 }) : t('foto.titulo')}</h2>
+          {!sinCamara && <Camara ref={camara} alCapturar={procesarFoto} alFallar={() => setSinCamara(true)} />}
           <div className="tarjeta guia">
-            <p>1. Extiende los granos en la bandeja, en una sola capa.</p>
-            <p>2. Toma la foto desde arriba, con la bandeja ocupando toda la imagen.</p>
-            <p>3. Evita el sol directo y las sombras duras.</p>
+            <p>{t('foto.guia1')}</p>
+            <p>{t('foto.guia2')}</p>
+            <p>{t('foto.guia3')}</p>
           </div>
-          <label className="boton pri">
-            Tomar foto
-            <input type="file" accept="image/*" capture="environment" hidden onChange={alElegirFoto} />
-          </label>
+          {sinCamara ? (
+            <label className="boton pri">
+              {t('foto.tomar')}
+              <input type="file" accept="image/*" capture="environment" hidden onChange={alElegirFoto} />
+            </label>
+          ) : (
+            <button className="boton pri" onClick={() => camara.current?.capturar()}>
+              {t('foto.tomar')}
+            </button>
+          )}
           <label className="boton sec">
-            Elegir de la galería
+            {t('foto.galeria')}
             <input type="file" accept="image/*" hidden onChange={alElegirFoto} />
           </label>
           <button className="boton plano" onClick={() => setPaso(tomas.length ? 'resultado' : 'datos')}>
-            Volver
+            {t('volver')}
           </button>
         </>
       )}
 
       {paso === 'resultado' && toma && resumen && descuento && (
         <>
-          <h2>Resultado</h2>
+          <h2>{t('res.titulo')}</h2>
           {tomas.length > 1 && (
             <div className="pestanas">
               {tomas.map((_, k) => (
                 <button key={k} className={k === activa ? 'activa' : ''} onClick={() => { setActiva(k); setElegido(-1); }}>
-                  Foto {k + 1}
+                  {t('foto.n', { n: k + 1 })}
                 </button>
               ))}
             </div>
@@ -325,55 +613,64 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
           <Leyenda />
           {granoElegido ? (
             <div className="tarjeta">
-              <p className="tenue">
-                Grano elegido: <b>{NOMBRE[granoElegido.clase]}</b>. Cámbialo si está mal clasificado:
-              </p>
+              <p className="tenue">{t('res.elegido', { clase: t('clase.' + granoElegido.clase) })}</p>
               <div className="clases">
                 {CLASES.map((c) => (
                   <button key={c} disabled={c === granoElegido.clase} onClick={() => corregir(c)}>
                     <i style={{ background: COLOR[c] }} />
-                    {NOMBRE[c]}
+                    {t('clase.' + c)}
                   </button>
                 ))}
               </div>
             </div>
           ) : (
-            <p className="tenue">Toca un grano en la foto para corregir su clase.</p>
+            <p className="tenue">{t('res.tocar')}</p>
+          )}
+          {toma.resultado.avisos.map((a) => (
+            <p key={a} className="aviso">
+              {t('aviso.' + a)}
+            </p>
+          ))}
+          {notaIA && <p className="aviso">{notaIA}</p>}
+          {perfil && supabase && toma.resultado.granos.some((g) => g.confianza < 0.7) && (
+            <button className="boton sec" onClick={revisarConIA}>
+              {t('ia.revisar', { n: toma.resultado.granos.filter((g) => g.confianza < 0.7).length })}
+            </button>
           )}
           <p className="tenue">
-            {resumen.total} granos contados en {tomas.length} {tomas.length === 1 ? 'foto' : 'fotos'} · {resumen.dudosos} dudosos
-            {corregidos > 0 && ` · ${corregidos} corregidos a mano`}
+            {t('res.contados', { n: resumen.total, f: tomas.length, d: resumen.dudosos })}
+            {corregidos > 0 && ` · ${t('res.corregidos', { n: corregidos })}`}
           </p>
           <Barras porcentajes={resumen.porcentajes} />
           {descuento.rechazo && (
             <p className="error">
-              <b>Carga rechazada.</b> {descuento.rechazo}
+              <b>{t('res.rechazada')}</b> {descuento.rechazo}
             </p>
           )}
           <div className="tarjeta grande">
             <div>
-              <small>Descuento</small>
+              <small>{t('res.descuento')}</small>
               <strong className="acento">{num(descuento.total)} %</strong>
             </div>
             <div className="der">
-              <small>Peso neto</small>
+              <small>{t('res.neto')}</small>
               <strong>{!descuento.rechazo && neto != null ? `${num(neto, 2)} t` : '—'}</strong>
             </div>
           </div>
           <div className="dos">
             <button className="boton sec" onClick={() => setPaso('foto')} disabled={tomas.length >= MAX_FOTOS}>
-              {tomas.length >= MAX_FOTOS ? 'Máximo 3 fotos' : 'Agregar foto'}
+              {tomas.length >= MAX_FOTOS ? t('res.maximo') : t('res.agregar')}
             </button>
             <button className="boton pri" onClick={confirmar}>
-              Confirmar
+              {t('res.confirmar')}
             </button>
           </div>
           <div className="dos">
             <button className="boton plano" onClick={quitarFoto}>
-              Quitar esta foto
+              {t('res.quitar')}
             </button>
             <button className="boton plano" onClick={() => setPaso('datos')}>
-              Editar datos
+              {t('res.editar')}
             </button>
           </div>
         </>
@@ -381,30 +678,31 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
 
       {paso === 'boleta' && datosBoleta && (
         <>
-          <h2>Boleta de calidad</h2>
+          <h2>{t('bol.titulo')}</h2>
           <Boleta d={datosBoleta}>
             {guardada ? (
               <div className="tarjeta qrfila">
                 <CodigoQR texto={enlaceBoleta(guardada.codigo)} />
                 <div>
-                  <b>Escanea para verificar</b>
-                  <p className="tenue">Foto, conteo y hora de la recepción.</p>
+                  <b>{t('bol.escanea')}</b>
+                  <p className="tenue">{t('bol.escaneaDetalle')}</p>
                 </div>
               </div>
             ) : (
-              <p className="aviso">Esta boleta no se guardó, así que no tiene código QR.</p>
+              <p className="aviso">{t('bol.sinQr')}</p>
             )}
           </Boleta>
           <Barras porcentajes={datosBoleta.porcentajes} />
-          {tomas.map((t) => (
-            <FotoMarcada key={t.url} url={t.url} granos={t.resultado.granos} />
+          {tomas.map((x) => (
+            <FotoMarcada key={x.url} url={x.url} granos={x.resultado.granos} />
           ))}
           <BotonPdf d={datosBoleta} codigo={guardada?.codigo ?? null} />
           <button className="boton pri" onClick={nueva}>
-            Nueva recepción
+            {t('rec.nueva')}
           </button>
         </>
       )}
+
     </div>
   );
 }

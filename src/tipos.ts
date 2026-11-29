@@ -40,7 +40,11 @@ export interface Resultado {
   total: number;
   dudosos: number;
   versionModelo: string;
+  // Problemas de la foto que bajan la exactitud: se le avisan a la persona para que la repita.
+  avisos: Aviso[];
 }
+
+export type Aviso = 'oscura' | 'encuadre' | 'amontonados' | 'pocos';
 
 export interface Regla {
   factor: 'quebrado' | 'danado' | 'verde' | 'impureza' | 'humedad';

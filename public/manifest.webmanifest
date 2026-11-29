@@ -1,0 +1,16 @@
+{
+  "name": "GranoScan",
+  "short_name": "GranoScan",
+  "description": "Calidad de la soya medida con una foto: conteo, descuento y boleta con QR.",
+  "lang": "es",
+  "start_url": "/#/app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f6f2",
+  "theme_color": "#f3f6f2",
+  "icons": [
+    { "src": "/marca/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/marca/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

@@ -15,6 +15,8 @@ El cliente y el usuario es la empresa que recibe el grano (acopio, industria ace
 - `PRD.md`: requisitos, arquitectura, plan por días, riesgos y preguntas abiertas. Leerlo antes de construir.
 - `docs/plan.md`: plan de trabajo hasta la final, reparto entre las 3 personas y decisión sobre cómo clasificar. Manda sobre el calendario del PRD.
 - `supabase/`: esquema SQL, datos de demostración y la función `foto-boleta`. Ya están aplicados en el proyecto de Supabase `granoscan` (ref `tlpbvxzaxfzfqwyeutes`).
+- `docs/traducciones.md`: hoja para que un hablante revise quechua, aymara y guaraní, que hoy son borradores (`src/i18n.tsx`).
+- `src/asistente.tsx` y `src/voz.ts`: asistente de voz global; cada pantalla declara sus acciones con `usePantalla`.
 - `docs/problematica.md`: respuestas del formulario de la problemática.
 - `videos/`: proyecto Remotion con los videos conceptuales (`GranoScan` y `CuboCarga`). Renderizar con `npx remotion render <Composición> --browser-executable=/usr/bin/chromium-browser --concurrency=3`. La narración se genera con `narr.py` (edge-tts).
 - `docs/paletas.html`: opciones de paleta de colores, publicadas en https://claude.ai/artifact/GSsrt2gK7xntQsMhHZtXAx
@@ -23,7 +25,7 @@ El cliente y el usuario es la empresa que recibe el grano (acopio, industria ace
 
 ## Reglas del proyecto
 
-- El conteo y la separación de granos van siempre en el teléfono, con código propio (`src/vision/analizar.ts`), sin OpenCV ni modelos. La clasificación va por reglas de color y forma (plan A); una API de visión solo como plan B, detrás de una función de Supabase y nunca con la clave en la app. Ver `docs/plan.md`.
+- El conteo, la separación y la clasificación de granos van siempre en el teléfono, con código propio (`src/vision/analizar.ts`), sin modelos. La IA (OpenAI) es un apoyo opcional y nunca obligatorio: entiende frases libres para el asistente de voz y revisa los granos dudosos si la persona lo pide. Siempre pasa por la función `asistente` de Supabase; la clave va en sus secretos (`OPENAI_API_KEY`), nunca en la app ni en el repo. Sin IA, todo sigue funcionando por reglas.
 - App móvil o web propia. No un bot de WhatsApp.
 - No inventar cifras ni empresas. Lo que no esté comprobado se marca como supuesto o «NO VERIFICADO».
 - La app reemplaza la inspección visual, no el calado ni la medición de humedad.
