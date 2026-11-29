@@ -9,67 +9,88 @@ import estilos from "@/components/portada/portada.module.css"
 import { CON_MOVIMIENTO, gsap, useGSAP } from "@/components/portada/gsap"
 
 /**
- * La entrada: un titular corto con Frambu adentro de la frase y el botón.
- * Justo debajo sube la franja oscura que cuenta cómo funciona. Frambu cae a su
- * lugar al llegar, sigue el puntero, se aplasta al tocarlo y se pone feliz
- * cuando vas a pedir la demo. Sin movimiento pedido, está quieto.
+ * La entrada: un titular corto con la mascota adentro de la frase y el botón.
+ * Justo debajo sube la franja oscura que cuenta cómo funciona. Al llegar, el
+ * grano cae a su lugar y después le cae el sombrero encima; sigue el puntero,
+ * se aplasta al tocarlo y se pone feliz cuando vas a pedir la demo. Sin
+ * movimiento pedido, está quieto.
  */
 export function Entrada() {
   const raiz = React.useRef<HTMLElement>(null)
   const frambu = React.useRef<Motor | null>(null)
+  // La entrada espera al motor para soltar el sombrero aparte.
+  const alLlegarElMotor = React.useRef<(() => void) | null>(null)
 
-  // Al llegar: aparece cayendo en su lugar del titular, se aplasta, rebota y
-  // guiña.
+  // Al llegar: el grano aparece cayendo en su lugar del titular, se aplasta y
+  // rebota; después le cae el sombrero, que rebota en la cabeza, y guiña.
   useGSAP(
-    () => {
+    (_, contextSafe) => {
       const mm = gsap.matchMedia()
       mm.add(CON_MOVIMIENTO, () => {
         const viajero = raiz.current?.querySelector(".js-frambu-viaja")
-        if (!viajero) return
-        gsap
-          .timeline({ delay: 0.2 })
-          .set(viajero, { transformOrigin: "50% 90%" })
-          .fromTo(
-            viajero,
-            { y: -70, scaleX: 0.84, scaleY: 1.2 },
-            { y: 0, duration: 0.55, ease: "power3.in" }
-          )
-          .fromTo(
-            viajero,
-            { opacity: 0 },
-            { opacity: 1, duration: 0.3, ease: "none" },
-            "<"
-          )
-          .to(viajero, {
-            scaleX: 1.3,
-            scaleY: 0.72,
-            duration: 0.08,
-            ease: "power2.out",
-          })
-          .to(viajero, {
-            y: -14,
-            scaleX: 0.92,
-            scaleY: 1.1,
-            duration: 0.16,
-            ease: "power2.out",
-          })
-          .to(viajero, {
-            y: 0,
-            scaleX: 1.1,
-            scaleY: 0.92,
-            duration: 0.14,
-            ease: "power2.in",
-          })
-          .to(viajero, {
-            scaleX: 1,
-            scaleY: 1,
-            duration: 0.9,
-            ease: "elastic.out(1.2, 0.28)",
-          })
-          .add(() => frambu.current?.pedir("guino"), "-=0.8")
+        if (!viajero || !contextSafe) return
+        let empezo = false
+        const entrar = contextSafe(() => {
+          if (empezo) return
+          empezo = true
+          alLlegarElMotor.current = null
+          gsap
+            .timeline({ delay: 0.2 })
+            // Sin motor (no cargó a tiempo), el sombrero cae pegado: es el quieto.
+            .add(
+              () => frambu.current?.soltarSombrero({ alto: 170, demora: 700 }),
+              0,
+            )
+            .set(viajero, { transformOrigin: "50% 90%" })
+            .fromTo(
+              viajero,
+              { y: -70, scaleX: 0.84, scaleY: 1.2 },
+              { y: 0, duration: 0.55, ease: "power3.in" },
+            )
+            .fromTo(
+              viajero,
+              { opacity: 0 },
+              { opacity: 1, duration: 0.3, ease: "none" },
+              "<",
+            )
+            .to(viajero, {
+              scaleX: 1.3,
+              scaleY: 0.72,
+              duration: 0.08,
+              ease: "power2.out",
+            })
+            .to(viajero, {
+              y: -14,
+              scaleX: 0.92,
+              scaleY: 1.1,
+              duration: 0.16,
+              ease: "power2.out",
+            })
+            .to(viajero, {
+              y: 0,
+              scaleX: 1.1,
+              scaleY: 0.92,
+              duration: 0.14,
+              ease: "power2.in",
+            })
+            .to(viajero, {
+              scaleX: 1,
+              scaleY: 1,
+              duration: 0.9,
+              ease: "elastic.out(1.2, 0.28)",
+            })
+            .add(() => frambu.current?.pedir("guino"), 1.25)
+        })
+        if (frambu.current) entrar()
+        else {
+          alLlegarElMotor.current = entrar
+          // Si el motor tarda (o no viene, con ahorro de datos), entra igual.
+          const espera = window.setTimeout(entrar, 1500)
+          return () => window.clearTimeout(espera)
+        }
       })
     },
-    { scope: raiz }
+    { scope: raiz },
   )
 
   return (
@@ -78,13 +99,10 @@ export function Entrada() {
       id="entrada"
       className="relative mx-auto max-w-[1280px] px-6 pt-28 pb-10 text-center md:pt-32 md:pb-12"
     >
-      <p className="mb-5 text-[15px] font-medium text-[var(--accion)] md:mb-7 md:text-[16px]">
-        Para acopios, industrias aceiteras y cooperativas
-      </p>
       <h1
         className={cn(
           estilos.titular,
-          "mx-auto max-w-[15ch] text-[clamp(2.6rem,7vw,5.6rem)]"
+          "mx-auto max-w-[15ch] text-[clamp(2.6rem,7vw,5.6rem)]",
         )}
       >
         Tu{" "}
@@ -92,14 +110,18 @@ export function Entrada() {
             motor necesita un tamaño fijo: se escala con el titular. */}
         <span
           id="frambu-entrada"
-          className="js-frambu-viaja relative inline-block size-[1.15em] align-[-0.22em] motion-safe:opacity-0"
+          className="js-frambu-viaja relative inline-block size-[1.15em] align-[-0.06em] motion-safe:opacity-0"
         >
-          <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 scale-[0.46] md:scale-[0.58] lg:scale-[0.77] xl:scale-[0.96]">
+          <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 scale-[0.42] md:scale-[0.53] lg:scale-[0.71] xl:scale-[0.88]">
+            {/* El grano con su sombrero no está centrado en la caja de 200:
+                tira a la derecha y abajo. Se corre para que quede al medio. */}
             <FrambuVivo
               lado={160}
               clave="entrada"
+              className="-translate-x-[5.5%] -translate-y-[3%]"
               alListo={(m) => {
                 frambu.current = m
+                alLlegarElMotor.current?.()
               }}
             />
           </span>
