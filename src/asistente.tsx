@@ -155,7 +155,8 @@ export function ProveedorAsistente({ children, visible }: { children: ReactNode;
       else if (typeof salida === 'string' && hablado !== false) hablado = hablado ? `${hablado} ${salida}` : salida;
     }
     if (hablado === false) return; // la pantalla ya dijo o dirá lo que toca
-    decir(hablado || r.decir || 'Listo.');
+    // La respuesta de la IA va primero (puede contestar una pregunta) y después lo que informe la acción.
+    decir([r.decir, hablado].filter(Boolean).join(' ') || 'Listo.');
   };
 
   function alternar() {
