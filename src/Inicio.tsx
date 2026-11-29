@@ -297,7 +297,7 @@ export default function Inicio({ perfil }: { perfil: Perfil }) {
         <ChevronRight size={22} strokeWidth={2} aria-hidden="true" />
       </a>
       {!activo && (
-        <button className="decirlo" onClick={encender}>
+        <button className="decirlo" onClick={() => encender(true)}>
           O dilo: «Quiero escanear una muestra del productor…»
         </button>
       )}

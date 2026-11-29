@@ -7,10 +7,11 @@ import { CLASES, COLOR, type Clase, type Perfil, type Regla, type Resultado } fr
 import { useIdioma } from './i18n';
 import { Barras, Boleta, BotonPdf, CodigoQR, enlaceBoleta, FotoMarcada, Leyenda, type DatosBoleta } from './componentes';
 import { Camara, type ControlCamara } from './Camara';
-import { numeroDicho, placaDicha } from './voz';
+import { datosEnFrase, numeroDicho, placaDicha } from './voz';
 import { useAsistente, usePantalla, type AccionAsistente } from './asistente';
 import { exportarBoletaPdf } from './componentes';
 import { EVENTO_PRELLENAR, tomarPrellenado } from './prellenado';
+import { cn } from '@/lib/utils';
 
 type Paso = 'datos' | 'foto' | 'resultado' | 'boleta';
 const PASOS: Paso[] = ['datos', 'foto', 'resultado', 'boleta'];
@@ -80,7 +81,47 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
   const camara = useRef<ControlCamara>(null);
   const { t } = useIdioma();
 
-  // Datos que dejó el asistente («quiero escanear una muestra del productor tal»): se anotan y se va a la cámara.
+  // Lo que anota el asistente se escribe en vivo, letra por letra y un campo tras otro, con el campo
+  // resaltado: la persona ve cómo se llena. Con menos movimiento pedido, aparece de una vez.
+  const [llenando, setLlenando] = useState<string | null>(null);
+  const escribiendo = useRef<Record<string, number>>({});
+  const PONER = { placa: setPlaca, productor: setProductor, peso: setPeso, humedad: setHumedad, precio: setPrecio };
+  type CampoEscrito = keyof typeof PONER;
+  function escribir(lista: [CampoEscrito, string][]) {
+    const enVivo = matchMedia('(prefers-reduced-motion: no-preference)').matches;
+    let espera = 0;
+    for (const [c, valor] of lista) {
+      clearTimeout(escribiendo.current[c]);
+      if (!enVivo || !valor) {
+        PONER[c](valor);
+        continue;
+      }
+      const empezar = () => {
+        document.getElementById(c)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        setLlenando(c);
+        let i = 0;
+        const letra = () => {
+          i++;
+          PONER[c](valor.slice(0, i));
+          if (i < valor.length) escribiendo.current[c] = window.setTimeout(letra, 55);
+          else escribiendo.current[c] = window.setTimeout(() => setLlenando((l) => (l === c ? null : l)), 350);
+        };
+        PONER[c]('');
+        letra();
+      };
+      escribiendo.current[c] = window.setTimeout(empezar, espera);
+      espera += valor.length * 55 + 420;
+    }
+  }
+  // Sin limpieza al desmontar: en desarrollo (StrictMode) cortaba la escritura de los datos recién dejados.
+
+  // Con todos los datos preguntados, la recepción se queda en el paso 1: la persona los revisa y
+  // pasa a la foto cuando quiere (diciendo «foto» o con «Continuar»). Nunca cambia de pantalla sola.
+  const [listos, setListos] = useState(false);
+  const LISTOS = 'Ya están los datos del camión. Revísalos en la pantalla y, cuando estén bien, di: foto, o toca Continuar.';
+
+  // Datos que dejó el asistente («quiero escanear una muestra del productor tal»): se anotan y la
+  // recepción empieza siempre en el paso 1, en el primer dato que falta. Nunca salta a la cámara.
   useEffect(() => {
     const aplicar = () => {
       const d = tomarPrellenado();
@@ -89,13 +130,18 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
       setTomas([]);
       setGuardada(null);
       setError('');
-      setPlaca(d.placa ?? '');
-      setProductor(d.productor ?? '');
-      setPeso(d.peso ?? '');
-      setHumedad(d.humedad ?? '');
-      setPrecio(d.precio ?? '');
-      setCampo(0);
-      setPaso('foto');
+      escribir([
+        ['placa', d.placa ?? ''],
+        ['productor', d.productor ?? ''],
+        ['peso', d.peso ?? ''],
+        ['humedad', d.humedad ?? ''],
+        ['precio', d.precio ?? ''],
+      ]);
+      const dados = [d.placa, d.productor, d.peso, d.humedad];
+      const falta = dados.findIndex((v) => !v);
+      setCampo(falta < 0 ? 0 : falta);
+      setListos(falta < 0);
+      setPaso('datos');
       // Repite lo anotado, para que la persona lo confirme de oído, y dice qué sigue.
       const anotado = [
         d.productor && `productor ${d.productor}`,
@@ -107,8 +153,8 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
       setTimeout(
         () =>
           decir(
-            (anotado.length ? `Anotado: ${anotado.join(', ')}. ` : 'Empezamos una recepción. ') +
-              'Ahora apunta la cámara a la bandeja con los granos extendidos, hasta que llene la pantalla. Cuando esté lista, di: foto.',
+            (anotado.length ? `Anotado: ${anotado.join(', ')}. ` : 'Empezamos una recepción nueva. ') +
+              (falta < 0 ? LISTOS : PREGUNTA[CAMPOS[falta]]),
           ),
         120,
       );
@@ -182,21 +228,32 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
     let n = -1;
     for (let k = desde; k < CAMPOS.length; k++) if (!orden[k]) { n = k; break; }
     if (n < 0) {
-      setCampo(0);
-      setPaso(tomas.length ? 'resultado' : 'foto');
-    } else if (n === campo && paso === 'datos') decir(PREGUNTA[CAMPOS[n]]);
+      setListos(true);
+      setPaso('datos');
+      decir(LISTOS);
+    } else if (n === campo && paso === 'datos' && !listos) decir(PREGUNTA[CAMPOS[n]]);
     else {
+      setListos(false);
       setCampo(n);
       setPaso('datos');
+      if (n === campo) decir(PREGUNTA[CAMPOS[n]]);
     }
   }
 
-  function siguienteCampo(desde: number) {
-    if (desde + 1 < CAMPOS.length) setCampo(desde + 1);
-    else {
-      setCampo(0);
-      setPaso(tomas.length ? 'resultado' : 'foto');
+  // Pasa al siguiente dato que falta (los que ya tienen valor no se vuelven a preguntar). `nuevo` es el
+  // que se acaba de responder: todavía no está en el estado. Sin ninguno que falte, quedan listos.
+  function siguienteCampo(desde: number, nuevo?: [(typeof CAMPOS)[number], string]) {
+    const v: Record<string, string> = { placa, productor, peso, humedad };
+    if (nuevo) v[nuevo[0]] = nuevo[1];
+    for (let k = desde + 1; k < CAMPOS.length; k++) {
+      if (!v[CAMPOS[k]]) {
+        setListos(false);
+        setCampo(k);
+        return;
+      }
     }
+    setListos(true);
+    decir(LISTOS);
   }
 
   function tomarFoto() {
@@ -219,28 +276,41 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
     );
   }
 
+  // Anota en la recepción abierta solo los datos que se dijeron; los demás quedan como están.
+  // En los datos, sigue con la primera pregunta que falta; en otro paso, solo confirma.
+  function anotar(x: Record<string, unknown>) {
+    const v = {
+      placa: x.placa ? placaDicha(String(x.placa)) : placa,
+      productor: x.productor ? String(x.productor) : productor,
+      peso: x.peso != null ? (numeroDicho(String(x.peso)) ?? peso) : peso,
+      humedad: x.humedad != null ? (numeroDicho(String(x.humedad)) ?? humedad) : humedad,
+    };
+    // Solo se escribe lo que cambió, en vivo.
+    const precioDicho = x.precio != null ? numeroDicho(String(x.precio)) : null;
+    escribir(
+      ([
+        ['placa', v.placa !== placa ? v.placa : null],
+        ['productor', v.productor !== productor ? v.productor : null],
+        ['peso', v.peso !== peso ? v.peso : null],
+        ['humedad', v.humedad !== humedad ? v.humedad : null],
+        ['precio', precioDicho],
+      ] as [CampoEscrito, string | null][]).filter((e): e is [CampoEscrito, string] => e[1] != null),
+    );
+    if (paso === 'datos') {
+      seguirDatos(v);
+      return false as const;
+    }
+    return 'Anotado.';
+  }
+
   // Lo que se puede pedir en cada paso. La IA elige entre estas acciones.
   function acciones(): Record<string, AccionAsistente> {
     const a: Record<string, AccionAsistente> = {
       poner_datos: {
-        descripcion: 'Anotar datos del camión. args (todos opcionales, solo los que la persona dijo): {"placa": "1234-ABC", "productor": "nombre", "peso": "28,4" (toneladas), "precio": "310" (por tonelada), "humedad": "13,5" (porcentaje)}',
-        hacer: (x) => {
-          const v = {
-            placa: x.placa ? placaDicha(String(x.placa)) : placa,
-            productor: x.productor ? String(x.productor) : productor,
-            peso: x.peso != null ? (numeroDicho(String(x.peso)) ?? peso) : peso,
-            humedad: x.humedad != null ? (numeroDicho(String(x.humedad)) ?? humedad) : humedad,
-          };
-          setPlaca(v.placa);
-          setProductor(v.productor);
-          setPeso(v.peso);
-          setHumedad(v.humedad);
-          if (x.precio != null && numeroDicho(String(x.precio))) setPrecio(numeroDicho(String(x.precio))!);
-          if (paso === 'datos') seguirDatos(v);
-          return paso === 'datos' ? false : 'Anotado.';
-        },
+        descripcion: 'Anotar datos del camión en la recepción abierta, sin borrar los demás. Úsala siempre que la persona diga o quiera agregar la placa, el productor, el peso, el precio o la humedad. args (todos opcionales, solo los que la persona dijo): {"placa": "1234-ABC", "productor": "nombre", "peso": "28,4" (toneladas), "precio": "310" (por tonelada), "humedad": "13,5" (porcentaje)}',
+        hacer: anotar,
       },
-      nueva_recepcion: { descripcion: 'Empezar una recepción nueva, borrando la actual. Sin args.', hacer: () => { nueva(); return false; } },
+      nueva_recepcion: { descripcion: 'Empezar una recepción nueva, borrando la actual. Sin args.', hacer: () => { nueva(); return 'Empezamos una recepción nueva. ' + PREGUNTA.placa; } },
     };
     if (paso === 'datos') {
       a.saltar_pregunta = { descripcion: 'Dejar vacío el dato que se está preguntando y pasar al siguiente. Sin args.', hacer: () => { siguienteCampo(campo); return false; } };
@@ -295,6 +365,7 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
     alActivar: () => {
       if (paso === 'datos') {
         setCampo(0);
+        setListos(false);
         decir('Hola. Soy el asistente de GranoScan y te voy a guiar. ' + PREGUNTA.placa);
       } else if (paso === 'foto') decir(AYUDA.foto);
       else if (paso === 'resultado') decir(textoResultado());
@@ -304,16 +375,38 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
     reglas: (x, crudo) => {
       const dice = (...palabras: string[]) => palabras.some((w) => new RegExp(`\\b${w}`).test(x));
       const corto = x.split(' ').length <= 3;
+      // Datos dichos de corrido («la placa es 2847 KTR, el productor Juan Pérez»): se anotan aquí,
+      // en la recepción abierta, sin empezar otra.
+      if (!dice('nueva', 'otra recepcion')) {
+        const d = datosEnFrase(crudo);
+        if (Object.keys(d).length) {
+          const r = anotar(d);
+          if (r) decir(r);
+          return true;
+        }
+        // «Quiero agregar la placa»: sin el valor, va a esa pregunta.
+        if (dice('agreg', 'añad', 'anad', 'poner', 'cambi', 'corregi', 'anota')) {
+          const k = CAMPOS.findIndex((c) => dice(c));
+          if (k >= 0) {
+            setListos(false);
+            setCampo(k);
+            setPaso('datos');
+            if (paso === 'datos' && k === campo) decir(PREGUNTA[CAMPOS[k]]);
+            return true;
+          }
+        }
+      }
       if (paso === 'datos') {
         const c = CAMPOS[campo];
-        if (corto && dice('atras', 'anterior', 'volver')) return setCampo(Math.max(0, campo - 1)), true;
+        // Con los datos listos, «continuar» o «listo» pasan a la foto: lo decide la persona.
+        if (listos && corto && dice('continuar', 'siguiente', 'listo', 'sigamos', 'vamos')) return setPaso(tomas.length ? 'resultado' : 'foto'), true;
+        if (corto && dice('atras', 'anterior', 'volver')) return setListos(false), setCampo(Math.max(0, campo - 1)), true;
         if (corto && dice('saltar', 'siguiente', 'no se', 'ninguno', 'omitir', 'no tengo', 'continuar')) return siguienteCampo(campo), true;
         if (corto && dice('camara', 'foto')) return setPaso('foto'), true;
-        if (c === 'placa' && /^\d{3,4}-[A-Z]{3}$/.test(placaDicha(crudo))) return setPlaca(placaDicha(crudo)), siguienteCampo(campo), true;
+        if (c === 'placa' && /^\d{3,4}-[A-Z]{3}$/.test(placaDicha(crudo))) return escribir([['placa', placaDicha(crudo)]]), siguienteCampo(campo, ['placa', placaDicha(crudo)]), true;
         if ((c === 'peso' || c === 'humedad') && corto && numeroDicho(crudo)) {
-          if (c === 'peso') setPeso(numeroDicho(crudo)!);
-          else setHumedad(numeroDicho(crudo)!);
-          return siguienteCampo(campo), true;
+          escribir([[c, numeroDicho(crudo)!]]);
+          return siguienteCampo(campo, [c, numeroDicho(crudo)!]), true;
         }
         return false;
       }
@@ -346,15 +439,16 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
     sinIA: (crudo) => {
       if (paso === 'datos') {
         const c = CAMPOS[campo];
-        if (c === 'placa') setPlaca(placaDicha(crudo));
-        else if (c === 'productor') setProductor(crudo.charAt(0).toUpperCase() + crudo.slice(1));
+        let valor: string;
+        if (c === 'placa') valor = placaDicha(crudo);
+        else if (c === 'productor') valor = crudo.charAt(0).toUpperCase() + crudo.slice(1);
         else {
           const n = numeroDicho(crudo);
           if (!n) return decir('No entendimos el número. Dilo otra vez, o di saltar.');
-          if (c === 'peso') setPeso(n);
-          else setHumedad(n);
+          valor = n;
         }
-        return siguienteCampo(campo);
+        escribir([[c, valor]]);
+        return siguienteCampo(campo, [c, valor]);
       }
       decir(AYUDA[paso]);
     },
@@ -363,7 +457,9 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
   // Al cambiar de paso o de pregunta, el asistente dice qué toca.
   useEffect(() => {
     if (!asistente) return;
-    if (paso === 'datos') decir(PREGUNTA[CAMPOS[campo]]);
+    if (paso === 'datos') {
+      if (!listos) decir(PREGUNTA[CAMPOS[campo]]);
+    }
     else if (paso === 'foto') {
       decir(
         (tomas.length ? 'Vamos con otra foto de la misma muestra. ' : productor ? `Recepción de ${productor}. Vamos con la foto. ` : 'Paso dos de cuatro: la foto. ') +
@@ -579,6 +675,7 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
     setPeso('');
     setHumedad('');
     setPrecio('');
+    setListos(false);
     setTomas([]);
     setActiva(0);
     setElegido(-1);
@@ -590,7 +687,7 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
 
   const toma = tomas[activa];
   const granoElegido = toma?.resultado.granos[elegido];
-  const campoActivo = asistente && paso === 'datos' ? CAMPOS[campo] : null;
+  const campoActivo = asistente && paso === 'datos' && !listos ? CAMPOS[campo] : null;
 
   return (
     <div className="columna">
@@ -621,25 +718,25 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
       {paso === 'datos' && (
         <>
           <h2>{t('rec.nueva')}</h2>
-          <label className={campoActivo === 'placa' ? 'preguntando' : ''}>
+          <label className={cn(campoActivo === 'placa' && 'preguntando', llenando === 'placa' && 'llenando')}>
             {t('rec.placa')}
             <input id="placa" value={placa} onChange={(e) => setPlaca(e.target.value.toUpperCase())} placeholder="1234-ABC" autoCapitalize="characters" />
           </label>
-          <label className={campoActivo === 'productor' ? 'preguntando' : ''}>
+          <label className={cn(campoActivo === 'productor' && 'preguntando', llenando === 'productor' && 'llenando')}>
             {t('rec.productor')}
             <input id="productor" value={productor} onChange={(e) => setProductor(e.target.value)} placeholder={t('rec.productor.ej')} />
           </label>
           <div className="dos">
-            <label className={campoActivo === 'peso' ? 'preguntando' : ''}>
+            <label className={cn(campoActivo === 'peso' && 'preguntando', llenando === 'peso' && 'llenando')}>
               {t('rec.peso')}
               <input id="peso" value={peso} onChange={(e) => setPeso(e.target.value)} inputMode="decimal" placeholder="28,40" />
             </label>
-            <label className={campoActivo === 'humedad' ? 'preguntando' : ''}>
+            <label className={cn(campoActivo === 'humedad' && 'preguntando', llenando === 'humedad' && 'llenando')}>
               {t('rec.humedad')}
               <input id="humedad" value={humedad} onChange={(e) => setHumedad(e.target.value)} inputMode="decimal" placeholder="13,5" />
             </label>
           </div>
-          <label>
+          <label className={cn(llenando === 'precio' && 'llenando')}>
             {t('rec.precio')}
             <input id="precio" value={precio} onChange={(e) => setPrecio(e.target.value)} inputMode="decimal" placeholder="310" />
           </label>

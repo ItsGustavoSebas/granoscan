@@ -50,7 +50,8 @@ export function datosEnFrase(crudo: string): { productor?: string; placa?: strin
   const prod = crudo.match(
     /\b(?:productora?|proveedora?|de don|de doña|de dona|del señor|del senor|de la señora|de la senora)\s+(.+?)(?=\s*,|\s+con\s+(?:la\s+)?placa|\s+(?:la\s+)?placa\b|\s+(?:y\s+)?(?:el\s+)?precio\b|\s+(?:y\s+)?(?:la\s+)?humedad\b|\s+(?:y\s+)?(?:el\s+)?peso\b|\s+(?:que\s+)?pesa\b|\s*$)/i,
   );
-  if (prod) d.productor = prod[1].replace(/[.;!?]+$/, '').trim();
+  // «El productor es Juan Pérez», «el productor se llama…»: el verbo no es parte del nombre.
+  if (prod) d.productor = prod[1].replace(/[.;!?]+$/, '').replace(/^(?:es|era|se llama|sería|seria)\s+/i, '').trim();
   for (const k of Object.keys(d) as (keyof typeof d)[]) if (!d[k]) delete d[k];
   return d;
 }
@@ -124,7 +125,18 @@ export function useVoz(activo: boolean, alOir: (texto: string) => void) {
       if (Date.now() - terminoDeHablar.current < 6000 && esEco(texto, ultimoDicho.current)) return;
       setOido(texto);
       // Mientras la persona habla llegan resultados parciales; solo se actúa con el final.
-      if (ultimo.isFinal !== false) oir.current(texto);
+      if (ultimo.isFinal !== false) {
+        // Una frase por toque: entendida, el micrófono se apaga y no se vuelve a abrir solo.
+        // Para la siguiente, se toca otra vez.
+        bloqueado.current = true;
+        setCallado(true);
+        try {
+          r.abort();
+        } catch {
+          // Ya había terminado.
+        }
+        oir.current(texto);
+      }
     };
     r.onerror = (e: any) => {
       if (e.error === 'no-speech' || e.error === 'aborted') return;
@@ -179,8 +191,9 @@ export function useVoz(activo: boolean, alOir: (texto: string) => void) {
 
   useEffect(() => {
     if (!activo) return;
-    bloqueado.current = false;
-    setCallado(false);
+    // Se abre con el micrófono apagado: escucha recién cuando la persona lo toca.
+    bloqueado.current = true;
+    setCallado(true);
     setProblema('');
     return () => {
       const r = rec.current;

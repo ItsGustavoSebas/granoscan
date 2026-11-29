@@ -40,7 +40,8 @@ interface ValorAsistente {
   activo: boolean;
   decir: (texto: string) => void;
   registrar: (p: Pantalla) => () => void;
-  encender: () => void;
+  /** Abre el asistente. Con `escuchar`, además abre el micrófono (un botón «dilo»). */
+  encender: (escuchar?: boolean) => void;
 }
 
 const Contexto = createContext<ValorAsistente>({ activo: false, decir: () => {}, registrar: () => () => {}, encender: () => {} });
@@ -100,8 +101,15 @@ export function ProveedorAsistente({ children, visible }: { children: ReactNode;
     };
   }, []);
 
-  // Empieza una recepción con los datos que ya se dijeron y abre la cámara.
+  // Empieza una recepción con los datos que ya se dijeron, en el paso 1. Si ya está en una
+  // recepción, los datos se anotan en esa: no se empieza otra ni se recarga.
   function escanearMuestra(x: Args) {
+    const enRecepcion = location.hash.startsWith('#/recepcion');
+    const anotar = enRecepcion ? pantalla.current?.acciones?.().poner_datos : undefined;
+    if (anotar) {
+      const r = anotar.hacer(x);
+      return r instanceof Promise ? (false as const) : r; // poner_datos es inmediata
+    }
     const d: DatosPrellenados = {};
     if (x.productor) d.productor = String(x.productor);
     if (x.placa) d.placa = placaDicha(String(x.placa));
@@ -124,7 +132,7 @@ export function ProveedorAsistente({ children, visible }: { children: ReactNode;
       {
         nombre: 'escanear_muestra',
         descripcion:
-          'Empezar a recibir un camión: abre una recepción nueva con los datos que la persona haya dicho y pasa a la cámara. args (todos opcionales): {"productor": "nombre", "placa": "1234-ABC", "peso": "28,4" (toneladas), "precio": "310" (por tonelada), "humedad": "13,5"}',
+          'Empezar a recibir un camión: abre una recepción nueva en el paso 1 (los datos del camión), con lo que la persona haya dicho. Si ya está en una recepción y solo dice datos, usa poner_datos. args (todos opcionales): {"productor": "nombre", "placa": "1234-ABC", "peso": "28,4" (toneladas), "precio": "310" (por tonelada), "humedad": "13,5"}',
       },
       { nombre: 'ir_a', descripcion: 'Abrir otra pantalla. args: {"destino": "inicio" | "recepcion" | "historial" | "panel" | "descuentos"}' },
       { nombre: 'apagar_asistente', descripcion: 'Apagar el asistente de voz. Sin args.' },
@@ -171,6 +179,14 @@ export function ProveedorAsistente({ children, visible }: { children: ReactNode;
       if (dice('inicio', 'principal')) return decir(irA('inicio'));
     }
 
+    // «Quiero registrar una nueva recepción»: sin esperar a la IA. Desde otra pantalla abre una en el
+    // paso 1; en la recepción, empieza otra.
+    if (dice('recepcion') && dice('nueva', 'registr', 'otra', 'empez', 'crear', 'hacer')) {
+      const nuevaAqui = location.hash.startsWith('#/recepcion') ? p?.acciones?.().nueva_recepcion : undefined;
+      if (nuevaAqui) return void (await nuevaAqui.hacer({}));
+      return void escanearMuestra(datosEnFrase(crudo));
+    }
+
     // «Quiero escanear los granos del productor…, con la placa…, el precio es… y la humedad es…»:
     // se entiende aquí mismo, sin internet, y se va directo a la cámara.
     if (dice('escane', 'muestra', 'granos', 'recib', 'analiz')) {
@@ -204,10 +220,19 @@ export function ProveedorAsistente({ children, visible }: { children: ReactNode;
   };
 
   // Encender desde un toque: así el teléfono deja usar el micrófono.
-  const encender = useCallback(() => {
+  const escucharAlAbrir = useRef(false);
+  const encender = useCallback((escuchar = false) => {
+    escucharAlAbrir.current = escuchar;
     setActivo(true);
-    voz.escuchar();
-  }, [voz]);
+  }, []);
+  // Después de que la voz se prepara (su efecto corre antes que este), si se pidió, escucha.
+  useEffect(() => {
+    if (activo && escucharAlAbrir.current) {
+      escucharAlAbrir.current = false;
+      voz.escuchar();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activo]);
 
   // Al encender, la pantalla actual saluda o dice qué toca.
   useEffect(() => {
@@ -249,7 +274,7 @@ export function ProveedorAsistente({ children, visible }: { children: ReactNode;
       : !SOPORTA_ESCUCHA
         ? 'Este navegador no permite dictado. Escribe lo que necesitas o usa los botones.'
         : voz.callado
-          ? 'Micrófono apagado. Tócalo para hablar, o escribe abajo.'
+          ? 'Toca el micrófono para hablar, o escribe abajo.'
           : voz.escuchando
             ? 'Te escucho… Toca el micrófono para apagarlo.'
             : voz.oido
@@ -260,7 +285,7 @@ export function ProveedorAsistente({ children, visible }: { children: ReactNode;
     <Contexto.Provider value={valor}>
       {children}
       {visible && !activo && (
-        <button className="asistente-boton" onClick={encender} aria-label="Guíame con la voz: dime qué necesitas">
+        <button className="asistente-boton" onClick={() => encender()} aria-label="Guíame con la voz: dime qué necesitas">
           <span className="asistente-mic">
             <Mic size={22} strokeWidth={2} aria-hidden="true" />
           </span>
@@ -331,13 +356,14 @@ export function ProveedorAsistente({ children, visible }: { children: ReactNode;
               // El micrófono es un interruptor: abierto, se apaga al tocarlo; apagado, escucha.
               <button
                 type="button"
-                className={voz.escuchando ? 'asistente-mic oyendo' : voz.callado ? 'asistente-mic apagado' : 'asistente-mic'}
-                onClick={voz.callado || !SOPORTA_ESCUCHA ? voz.escuchar : voz.callar}
+                // Muestra lo que pasa de verdad: escuchando, el cuadrado para detener; si no, el micrófono.
+                className={voz.escuchando ? 'asistente-mic oyendo' : 'asistente-mic'}
+                onClick={voz.escuchando ? voz.callar : voz.escuchar}
                 disabled={!SOPORTA_ESCUCHA}
-                aria-label={voz.callado ? 'Hablar' : 'Apagar el micrófono'}
-                aria-pressed={!voz.callado}
+                aria-label={voz.escuchando ? 'Dejar de escuchar' : 'Hablar'}
+                aria-pressed={voz.escuchando}
               >
-                {voz.callado ? <Mic size={26} strokeWidth={2} aria-hidden="true" /> : <Square size={20} strokeWidth={2} fill="currentColor" aria-hidden="true" />}
+                {voz.escuchando ? <Square size={20} strokeWidth={2} fill="currentColor" aria-hidden="true" /> : <Mic size={26} strokeWidth={2} aria-hidden="true" />}
               </button>
             )}
           </form>
