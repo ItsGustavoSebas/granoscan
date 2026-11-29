@@ -77,6 +77,7 @@ export function useVoz(activo: boolean, alOir: (texto: string) => void) {
   const [dicho, setDicho] = useState(''); // lo último que dijo el asistente
   const [oido, setOido] = useState(''); // lo último que se le entendió a la persona
   const [problema, setProblema] = useState(''); // por qué no se puede escuchar, si pasa
+  const [callado, setCallado] = useState(false); // la persona apagó el micrófono: no se vuelve a abrir solo
   const rec = useRef<any>(null);
   const hablando = useRef(false);
   const activoRef = useRef(activo);
@@ -139,6 +140,7 @@ export function useVoz(activo: boolean, alOir: (texto: string) => void) {
   const escuchar = useCallback(() => {
     if (!SOPORTA_ESCUCHA) return;
     bloqueado.current = false;
+    setCallado(false);
     // Tocar el micrófono interrumpe al asistente: la persona quiere hablar ya.
     hablando.current = false;
     terminoDeHablar.current = 0;
@@ -151,6 +153,19 @@ export function useVoz(activo: boolean, alOir: (texto: string) => void) {
       // Ya estaba escuchando.
     }
   }, [preparar]);
+
+  // Apaga el micrófono hasta que la persona lo vuelva a tocar. El asistente sigue abierto y
+  // se le puede escribir; tampoco se reabre solo después de hablar.
+  const callar = useCallback(() => {
+    bloqueado.current = true;
+    setCallado(true);
+    try {
+      rec.current?.abort();
+    } catch {
+      // No estaba escuchando.
+    }
+    setEscuchando(false);
+  }, []);
 
   const arrancar = useCallback(() => {
     if (!activoRef.current || hablando.current || bloqueado.current || !SOPORTA_ESCUCHA) return;
@@ -165,6 +180,7 @@ export function useVoz(activo: boolean, alOir: (texto: string) => void) {
   useEffect(() => {
     if (!activo) return;
     bloqueado.current = false;
+    setCallado(false);
     setProblema('');
     return () => {
       const r = rec.current;
@@ -234,5 +250,5 @@ export function useVoz(activo: boolean, alOir: (texto: string) => void) {
     [arrancar],
   );
 
-  return { decir, escuchar, escuchando, dicho, oido, problema };
+  return { decir, escuchar, callar, escuchando, callado, dicho, oido, problema };
 }
