@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import { Barras, Boleta, BotonPdf, CodigoQR, enlaceBoleta, FotoMarcada, Leyenda, type DatosBoleta } from './componentes';
 import type { Clase, Grano } from './tipos';
+import { useIdioma } from './i18n';
 
 // Página a la que lleva el QR. No necesita cuenta.
 export default function BoletaPublica({ codigo }: { codigo: string }) {
   const [datos, setDatos] = useState<DatosBoleta | null>(null);
   const [fotos, setFotos] = useState<{ url: string; granos: Grano[] }[]>([]);
   const [estado, setEstado] = useState<'cargando' | 'lista' | 'no' | 'error'>('cargando');
+  const { t } = useIdioma();
 
   useEffect(() => {
     if (!supabase) return setEstado('error');
@@ -46,13 +48,13 @@ export default function BoletaPublica({ codigo }: { codigo: string }) {
 
   return (
     <div className="columna">
-      <h2>Boleta verificada</h2>
-      {estado === 'cargando' && <p className="tenue">Cargando la boleta…</p>}
-      {estado === 'no' && <p className="error">No existe una boleta con este código.</p>}
-      {estado === 'error' && <p className="error">No se pudo cargar la boleta. Revisa la conexión y vuelve a intentar.</p>}
+      <h2>{t('bol.verificada')}</h2>
+      {estado === 'cargando' && <p className="tenue">{t('bol.cargando')}</p>}
+      {estado === 'no' && <p className="error">{t('bol.noExiste')}</p>}
+      {estado === 'error' && <p className="error">{t('bol.error')}</p>}
       {datos && (
         <>
-          <p className="tenue">Este es el registro original de la recepción, tal como quedó guardado.</p>
+          <p className="tenue">{t('bol.original')}</p>
           <Boleta d={datos} />
           <Barras porcentajes={datos.porcentajes} />
           {fotos.map((f) => (
@@ -62,8 +64,8 @@ export default function BoletaPublica({ codigo }: { codigo: string }) {
           <div className="tarjeta qrfila">
             <CodigoQR texto={enlaceBoleta(codigo)} />
             <div>
-              <b>Código de esta boleta</b>
-              <p className="tenue">Quien lo escanee verá esta misma página.</p>
+              <b>{t('bol.codigo')}</b>
+              <p className="tenue">{t('bol.codigoDetalle')}</p>
             </div>
           </div>
           <BotonPdf d={datos} codigo={codigo} />

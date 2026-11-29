@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase } from './supabase';
 import { analizarImagen, resumir } from './vision/analizar';
 import { calcularDescuento, num, REGLAS_EJEMPLO } from './descuento';
-import { CLASES, COLOR, NOMBRE, type Clase, type Perfil, type Regla, type Resultado } from './tipos';
+import { CLASES, COLOR, type Clase, type Perfil, type Regla, type Resultado } from './tipos';
+import { useIdioma } from './i18n';
 import { Barras, Boleta, BotonPdf, CodigoQR, enlaceBoleta, FotoMarcada, Leyenda, type DatosBoleta } from './componentes';
 
 type Paso = 'datos' | 'foto' | 'resultado' | 'boleta';
@@ -44,6 +45,7 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
   const [error, setError] = useState('');
   const [guardada, setGuardada] = useState<{ numero: number; codigo: string } | null>(null);
   const [capturada, setCapturada] = useState(new Date().toISOString());
+  const { t } = useIdioma();
 
   // Tabla de descuentos vigente del acopio.
   useEffect(() => {
@@ -101,11 +103,11 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
     e.target.value = '';
     if (!archivo) return;
     setError('');
-    setOcupado('Analizando la foto…');
+    setOcupado(t('foto.analizando'));
     try {
       const r = await analizarImagen(archivo);
       if (r.resultado.total < 5) {
-        setError('No se encontraron granos. Revisa que la bandeja ocupe toda la foto y que haya buena luz.');
+        setError(t('foto.sinGranos'));
         setOcupado('');
         return;
       }
@@ -116,7 +118,7 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
       if (!tomas.length) setCapturada(new Date().toISOString());
       setPaso('resultado');
     } catch {
-      setError('No se pudo leer la foto. Prueba con otra.');
+      setError(t('foto.ilegible'));
     }
     setOcupado('');
   }
@@ -156,7 +158,7 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
       return;
     }
     setError('');
-    setOcupado('Guardando la recepción…');
+    setOcupado(t('res.guardando'));
     try {
       const id = crypto.randomUUID();
       const { data: rec, error: e1 } = await supabase
@@ -228,7 +230,7 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
       setGuardada({ numero: rec.numero, codigo: rec.codigo_publico });
       setPaso('boleta');
     } catch (err: any) {
-      setError('No se guardó la recepción: ' + (err?.message ?? 'error desconocido') + '. Revisa la conexión y vuelve a intentar.');
+      setError(t('res.noGuardo', { motivo: err?.message ?? '?' }));
     }
     setOcupado('');
   }
@@ -257,66 +259,66 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
           <div className="tarjeta">{ocupado}</div>
         </div>
       )}
-      {!perfil && <p className="aviso">Modo de prueba: la recepción no se guarda y los descuentos son de ejemplo.</p>}
+      {!perfil && <p className="aviso">{t('prueba.aviso')}</p>}
       {error && <p className="error">{error}</p>}
 
       {paso === 'datos' && (
         <>
-          <h2>Nueva recepción</h2>
+          <h2>{t('rec.nueva')}</h2>
           <label>
-            Placa del camión
+            {t('rec.placa')}
             <input id="placa" value={placa} onChange={(e) => setPlaca(e.target.value.toUpperCase())} placeholder="1234-ABC" autoCapitalize="characters" />
           </label>
           <label>
-            Productor
-            <input id="productor" value={productor} onChange={(e) => setProductor(e.target.value)} placeholder="Nombre del productor" />
+            {t('rec.productor')}
+            <input id="productor" value={productor} onChange={(e) => setProductor(e.target.value)} placeholder={t('rec.productor.ej')} />
           </label>
           <div className="dos">
             <label>
-              Peso bruto (t)
+              {t('rec.peso')}
               <input id="peso" value={peso} onChange={(e) => setPeso(e.target.value)} inputMode="decimal" placeholder="28,40" />
             </label>
             <label>
-              Humedad (%)
+              {t('rec.humedad')}
               <input id="humedad" value={humedad} onChange={(e) => setHumedad(e.target.value)} inputMode="decimal" placeholder="13,5" />
             </label>
           </div>
           <button className="boton pri" onClick={() => setPaso(tomas.length ? 'resultado' : 'foto')}>
-            Continuar
+            {t('continuar')}
           </button>
         </>
       )}
 
       {paso === 'foto' && (
         <>
-          <h2>{tomas.length ? `Foto ${tomas.length + 1} de la muestra` : 'Foto de la muestra'}</h2>
+          <h2>{tomas.length ? t('foto.tituloN', { n: tomas.length + 1 }) : t('foto.titulo')}</h2>
           <div className="tarjeta guia">
-            <p>1. Extiende los granos en la bandeja, en una sola capa.</p>
-            <p>2. Toma la foto desde arriba, con la bandeja ocupando toda la imagen.</p>
-            <p>3. Evita el sol directo y las sombras duras.</p>
+            <p>{t('foto.guia1')}</p>
+            <p>{t('foto.guia2')}</p>
+            <p>{t('foto.guia3')}</p>
           </div>
           <label className="boton pri">
-            Tomar foto
+            {t('foto.tomar')}
             <input type="file" accept="image/*" capture="environment" hidden onChange={alElegirFoto} />
           </label>
           <label className="boton sec">
-            Elegir de la galería
+            {t('foto.galeria')}
             <input type="file" accept="image/*" hidden onChange={alElegirFoto} />
           </label>
           <button className="boton plano" onClick={() => setPaso(tomas.length ? 'resultado' : 'datos')}>
-            Volver
+            {t('volver')}
           </button>
         </>
       )}
 
       {paso === 'resultado' && toma && resumen && descuento && (
         <>
-          <h2>Resultado</h2>
+          <h2>{t('res.titulo')}</h2>
           {tomas.length > 1 && (
             <div className="pestanas">
               {tomas.map((_, k) => (
                 <button key={k} className={k === activa ? 'activa' : ''} onClick={() => { setActiva(k); setElegido(-1); }}>
-                  Foto {k + 1}
+                  {t('foto.n', { n: k + 1 })}
                 </button>
               ))}
             </div>
@@ -326,54 +328,54 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
           {granoElegido ? (
             <div className="tarjeta">
               <p className="tenue">
-                Grano elegido: <b>{NOMBRE[granoElegido.clase]}</b>. Cámbialo si está mal clasificado:
+                {t('res.elegido', { clase: t('clase.' + granoElegido.clase) })}
               </p>
               <div className="clases">
                 {CLASES.map((c) => (
                   <button key={c} disabled={c === granoElegido.clase} onClick={() => corregir(c)}>
                     <i style={{ background: COLOR[c] }} />
-                    {NOMBRE[c]}
+                    {t('clase.' + c)}
                   </button>
                 ))}
               </div>
             </div>
           ) : (
-            <p className="tenue">Toca un grano en la foto para corregir su clase.</p>
+            <p className="tenue">{t('res.tocar')}</p>
           )}
           <p className="tenue">
-            {resumen.total} granos contados en {tomas.length} {tomas.length === 1 ? 'foto' : 'fotos'} · {resumen.dudosos} dudosos
-            {corregidos > 0 && ` · ${corregidos} corregidos a mano`}
+            {t('res.contados', { n: resumen.total, f: tomas.length, d: resumen.dudosos })}
+            {corregidos > 0 && ` · ${t('res.corregidos', { n: corregidos })}`}
           </p>
           <Barras porcentajes={resumen.porcentajes} />
           {descuento.rechazo && (
             <p className="error">
-              <b>Carga rechazada.</b> {descuento.rechazo}
+              <b>{t('res.rechazada')}</b> {descuento.rechazo}
             </p>
           )}
           <div className="tarjeta grande">
             <div>
-              <small>Descuento</small>
+              <small>{t('res.descuento')}</small>
               <strong className="acento">{num(descuento.total)} %</strong>
             </div>
             <div className="der">
-              <small>Peso neto</small>
+              <small>{t('res.neto')}</small>
               <strong>{!descuento.rechazo && neto != null ? `${num(neto, 2)} t` : '—'}</strong>
             </div>
           </div>
           <div className="dos">
             <button className="boton sec" onClick={() => setPaso('foto')} disabled={tomas.length >= MAX_FOTOS}>
-              {tomas.length >= MAX_FOTOS ? 'Máximo 3 fotos' : 'Agregar foto'}
+              {tomas.length >= MAX_FOTOS ? t('res.maximo') : t('res.agregar')}
             </button>
             <button className="boton pri" onClick={confirmar}>
-              Confirmar
+              {t('res.confirmar')}
             </button>
           </div>
           <div className="dos">
             <button className="boton plano" onClick={quitarFoto}>
-              Quitar esta foto
+              {t('res.quitar')}
             </button>
             <button className="boton plano" onClick={() => setPaso('datos')}>
-              Editar datos
+              {t('res.editar')}
             </button>
           </div>
         </>
@@ -381,18 +383,18 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
 
       {paso === 'boleta' && datosBoleta && (
         <>
-          <h2>Boleta de calidad</h2>
+          <h2>{t('bol.titulo')}</h2>
           <Boleta d={datosBoleta}>
             {guardada ? (
               <div className="tarjeta qrfila">
                 <CodigoQR texto={enlaceBoleta(guardada.codigo)} />
                 <div>
-                  <b>Escanea para verificar</b>
-                  <p className="tenue">Foto, conteo y hora de la recepción.</p>
+                  <b>{t('bol.escanea')}</b>
+                  <p className="tenue">{t('bol.escaneaDetalle')}</p>
                 </div>
               </div>
             ) : (
-              <p className="aviso">Esta boleta no se guardó, así que no tiene código QR.</p>
+              <p className="aviso">{t('bol.sinQr')}</p>
             )}
           </Boleta>
           <Barras porcentajes={datosBoleta.porcentajes} />
@@ -401,7 +403,7 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
           ))}
           <BotonPdf d={datosBoleta} codigo={guardada?.codigo ?? null} />
           <button className="boton pri" onClick={nueva}>
-            Nueva recepción
+            {t('rec.nueva')}
           </button>
         </>
       )}
