@@ -8,11 +8,14 @@ Responder siempre en español.
 
 App web instalable (PWA) con la que el recibidor de un acopio fotografía una muestra de soya en una bandeja y obtiene el porcentaje de grano sano, quebrado, dañado, verde e impureza, el descuento y una boleta con QR. El acopio ve las recepciones en un panel.
 
+El cliente y el usuario es la empresa que recibe el grano (acopio, industria aceitera o cooperativa), no el productor. El producto se justifica por lo que le resuelve a esa empresa: un mismo criterio entre recibidores, auditoría con foto, respuesta a reclamos y datos por proveedor. La boleta con QR para el productor es un beneficio secundario.
+
 ## Dónde está cada cosa
 
 - `PRD.md`: requisitos, arquitectura, plan por días, riesgos y preguntas abiertas. Leerlo antes de construir.
 - `docs/problematica.md`: respuestas del formulario de la problemática.
 - `videos/`: proyecto Remotion con los videos conceptuales (`GranoScan` y `CuboCarga`). Renderizar con `npx remotion render <Composición> --browser-executable=/usr/bin/chromium-browser --concurrency=3`. La narración se genera con `narr.py` (edge-tts).
+- `docs/paletas.html`: opciones de paleta de colores, publicadas en https://claude.ai/artifact/GSsrt2gK7xntQsMhHZtXAx
 - Informe de las 18 ideas, con fuentes: https://claude.ai/artifact/CM135xpGLXsB3xpyrzAfPJ
 - Videos ya renderizados: `~/Descargas/GranoScan.mp4` y `~/Descargas/CuboCarga.mp4`.
 

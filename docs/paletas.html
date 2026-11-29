@@ -1,0 +1,183 @@
+<title>Paletas GranoScan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: una columna; cada paleta es una sección con muestras de color arriba y tres pantallas de la app debajo. */
+:root{
+  --bg:#f2f4f7; --panel:#ffffff; --fg:#141a24; --muted:#5a6475; --line:#dde2ea; --stage:#e6eaf0; --mark:#1d4ed8;
+  --display:"Space Grotesk","Segoe UI",system-ui,sans-serif;
+  --body:"Inter","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){--bg:#0f1319;--panel:#171c25;--fg:#eef1f6;--muted:#9aa4b5;--line:#2a3140;--stage:#0b0e13;--mark:#8fb0ff;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#0f1319;--panel:#171c25;--fg:#eef1f6;--muted:#9aa4b5;--line:#2a3140;--stage:#0b0e13;--mark:#8fb0ff;color-scheme:dark}
+
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55}
+.wrap{max-width:1120px;margin:0 auto;padding-block:36px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:40px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(28px,5vw,40px);font-weight:700;letter-spacing:-.01em}
+h2{font-size:24px;font-weight:600}
+h3{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+p{margin:0;max-width:66ch}
+.lead{color:var(--muted);font-size:16px}
+header{display:flex;flex-direction:column;gap:12px}
+.demo{font-size:12.5px;color:var(--muted)}
+
+/* Recomendación y colores de clase */
+.note{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.note strong{font-weight:600}
+.classes{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:4px}
+.cls{display:flex;align-items:center;gap:8px;font-size:13.5px}
+.cls i{width:16px;height:16px;border-radius:50%;border:3px solid;display:block;background:#dcb873}
+
+/* Sección de paleta */
+.pal{display:flex;flex-direction:column;gap:18px;border-top:1px solid var(--line);padding-top:32px}
+.pal-head{display:flex;flex-direction:column;gap:8px}
+.tag{font-size:12px;font-weight:600;color:var(--mark);letter-spacing:.06em;text-transform:uppercase}
+.procon{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px 28px;font-size:14px;color:var(--muted)}
+.procon b{color:var(--fg);font-weight:600}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+.sw{display:flex;flex-direction:column;gap:6px;font-size:12.5px;min-width:0}
+.sw span{height:54px;border-radius:8px;border:1px solid var(--line);display:block}
+.sw b{font-weight:600}
+.sw code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--muted)}
+
+.stage{background:var(--stage);border-radius:14px;padding:22px 16px;display:flex;flex-wrap:wrap;gap:22px;justify-content:center;align-items:flex-start}
+.cap{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}
+
+/* Maquetas: usan solo las variables --p-* de cada paleta */
+.phone{width:248px;max-width:100%;border-radius:28px;padding:8px;background:#0a0c0f;box-shadow:0 10px 28px rgba(0,0,0,.22)}
+.scr{background:var(--p-bg);color:var(--p-text);border-radius:21px;padding:14px 12px 12px;display:flex;flex-direction:column;gap:10px;min-height:452px;font-size:12px;line-height:1.35}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.top b{font-family:var(--display);font-size:14px;font-weight:600}
+.chip{font-size:10px;font-weight:600;padding:3px 8px;border-radius:99px;background:var(--p-surface);border:1px solid var(--p-line);color:var(--p-muted);white-space:nowrap}
+.tray{border-radius:10px;overflow:hidden;display:block;width:100%;height:auto}
+.sub{color:var(--p-muted);font-size:11px}
+.bars{display:flex;flex-direction:column;gap:6px;background:var(--p-surface);border:1px solid var(--p-line);border-radius:10px;padding:10px}
+.bar{display:grid;grid-template-columns:62px 1fr 40px;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.bar div{height:7px;border-radius:4px;background:var(--p-line);overflow:hidden}
+.bar div i{display:block;height:100%;border-radius:4px}
+.bar span:last-child{text-align:right;font-weight:600}
+.btns{display:flex;gap:8px;margin-top:auto}
+.btn{flex:1;text-align:center;padding:10px 6px;border-radius:10px;font-weight:600;font-size:12.5px}
+.btn.pri{background:var(--p-primary);color:var(--p-on)}
+.btn.sec{background:transparent;border:1.5px solid var(--p-line);color:var(--p-text)}
+.card{background:var(--p-surface);border:1px solid var(--p-line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.row{display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums}
+.row span:first-child{color:var(--p-muted)}
+.big{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+.big div{display:flex;flex-direction:column}
+.big small{color:var(--p-muted);font-size:10.5px}
+.big strong{font-family:var(--display);font-size:25px;line-height:1.1;font-variant-numeric:tabular-nums}
+.big .acc{color:var(--p-accent)}
+.qr{display:flex;gap:10px;align-items:center}
+.qr svg{width:84px;height:84px;flex:none;background:#fff;border-radius:6px;padding:5px;box-sizing:border-box}
+
+.desk{width:440px;max-width:100%;background:var(--p-bg);color:var(--p-text);border-radius:12px;border:1px solid var(--p-line);padding:14px;display:flex;flex-direction:column;gap:10px;font-size:12px;line-height:1.35;box-shadow:0 10px 28px rgba(0,0,0,.16);min-width:0}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kpi{background:var(--p-surface);border:1px solid var(--p-line);border-radius:10px;padding:9px;display:flex;flex-direction:column;min-width:0}
+.kpi small{color:var(--p-muted);font-size:10.5px}
+.kpi strong{font-family:var(--display);font-size:20px;font-variant-numeric:tabular-nums}
+.tblw{overflow-x:auto;background:var(--p-surface);border:1px solid var(--p-line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 9px;white-space:nowrap}
+th{color:var(--p-muted);font-weight:500;font-size:10.5px;border-bottom:1px solid var(--p-line)}
+td{border-bottom:1px solid var(--p-line)}
+tr:last-child td{border-bottom:0}
+.pill{font-size:10px;font-weight:600;padding:2px 7px;border-radius:99px}
+.pill.ok{background:var(--p-primary);color:var(--p-on)}
+.pill.ds{background:transparent;border:1px solid var(--p-accent);color:var(--p-accent)}
+
+/* Las cuatro paletas */
+.p1{--p-bg:#0c120c;--p-surface:#1b241c;--p-text:#f3f5f1;--p-muted:#8a958c;--p-primary:#3ddc84;--p-on:#0c120c;--p-accent:#f0b93a;--p-line:#2f4233;--p-sano:#3ddc84}
+.p2{--p-bg:#f3f6fc;--p-surface:#ffffff;--p-text:#0f1a36;--p-muted:#5a6684;--p-primary:#1d4ed8;--p-on:#ffffff;--p-accent:#b97a00;--p-line:#d8dfee;--p-sano:#1d4ed8}
+.p3{--p-bg:#f6f4ee;--p-surface:#ffffff;--p-text:#2a1f0e;--p-muted:#73654e;--p-primary:#f2b01e;--p-on:#2a1f0e;--p-accent:#8a4f0f;--p-line:#e4dccb;--p-sano:#8a4f0f}
+.p4{--p-bg:#eff4ef;--p-surface:#ffffff;--p-text:#0f2418;--p-muted:#55695b;--p-primary:#0f6b3f;--p-on:#ffffff;--p-accent:#b3541e;--p-line:#d5e0d6;--p-sano:#0f6b3f}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Paletas para GranoScan</h1>
+    <p class="lead">Cuatro opciones de color, cada una aplicada a las mismas tres pantallas: el resultado del escaneo, la boleta con QR y el panel del acopio.</p>
+    <p class="demo">Todos los datos de las pantallas son de demostración.</p>
+  </header>
+
+  <section class="note">
+    <h3>Recomendación</h3>
+    <p><strong>Opción 2, Bandeja.</strong> El recibidor trabaja al sol y un fondo claro se lee mejor ahí. El azul es el mismo de la bandeja física, así que la marca y el objeto coinciden. Y es el único color principal que no se confunde con ninguna de las clases de grano.</p>
+    <p>La opción 1 es la del video y luce bien proyectada en una sala oscura. Puede quedar como modo oscuro de la opción 2.</p>
+  </section>
+
+  <section class="note">
+    <h3>Colores de las clases, iguales en todas las opciones</h3>
+    <p>Sobre la foto solo se marcan los defectos. El grano sano queda sin contorno: es la mayoría, y así los defectos saltan a la vista.</p>
+    <div class="classes">
+      <span class="cls"><i style="border-color:#ffb020"></i>Quebrado</span>
+      <span class="cls"><i style="border-color:#ff4d4d;background:#6e4a2c"></i>Dañado</span>
+      <span class="cls"><i style="border-color:#b6e04a;background:#93ad4e"></i>Verde</span>
+      <span class="cls"><i style="border-color:#b08cff;background:#5d5f63"></i>Impureza</span>
+    </div>
+  </section>
+
+  <div id="pals"></div>
+</div>
+
+<script>
+(function(){
+  // Generador con semilla: la misma bandeja en cada carga
+  var s=7; function rnd(){s=(s*16807)%2147483647;return s/2147483647}
+  var cls=[]; [['sano',90],['quebrado',7],['danado',5],['verde',4],['impureza',2]].forEach(function(c){for(var i=0;i<c[1];i++)cls.push(c[0])});
+  for(var i=cls.length-1;i>0;i--){var j=Math.floor(rnd()*(i+1));var t=cls[i];cls[i]=cls[j];cls[j]=t}
+  var FILL={sano:'#dcb873',quebrado:'#dcb873',danado:'#6e4a2c',verde:'#93ad4e',impureza:'#5d5f63'};
+  var RING={quebrado:'#ffb020',danado:'#ff4d4d',verde:'#b6e04a',impureza:'#b08cff'};
+  var g='',k=0;
+  for(var r=0;r<9;r++)for(var c=0;c<12;c++){
+    var x=17+c*17+(rnd()-.5)*5,y=15+r*15+(rnd()-.5)*4,a=Math.floor(rnd()*180),cl=cls[k++];
+    var rx=cl==='quebrado'?4.2:5.6,ry=cl==='impureza'?3:4.6;
+    g+='<ellipse cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" rx="'+rx+'" ry="'+ry+'" transform="rotate('+a+' '+x.toFixed(1)+' '+y.toFixed(1)+')" fill="'+FILL[cl]+'"/>';
+    if(RING[cl])g+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="8" fill="none" stroke="'+RING[cl]+'" stroke-width="1.8"/>';
+  }
+  var TRAY='<svg class="tray" viewBox="0 0 220 150" role="img" aria-label="Bandeja azul con granos de soya; los defectos están marcados con un aro de color"><rect width="220" height="150" fill="#1f4fa8"/><rect x="5" y="5" width="210" height="140" rx="8" fill="#2b62c9"/>'+g+'<rect x="199" y="131" width="12" height="12" fill="#ffffff"/><rect x="202" y="134" width="6" height="6" fill="#111111"/></svg>';
+
+  // QR de muestra (no es un código real)
+  var q='',N=21;
+  function finder(x,y){return '<rect x="'+x+'" y="'+y+'" width="7" height="7" fill="#111"/><rect x="'+(x+1)+'" y="'+(y+1)+'" width="5" height="5" fill="#fff"/><rect x="'+(x+2)+'" y="'+(y+2)+'" width="3" height="3" fill="#111"/>'}
+  for(var yy=0;yy<N;yy++)for(var xx=0;xx<N;xx++){
+    var inF=(xx<8&&yy<8)||(xx>12&&yy<8)||(xx<8&&yy>12);
+    if(!inF&&rnd()>.5)q+='<rect x="'+xx+'" y="'+yy+'" width="1" height="1" fill="#111"/>';
+  }
+  var QR='<svg viewBox="0 0 21 21" role="img" aria-label="Código QR de muestra" shape-rendering="crispEdges">'+q+finder(0,0)+finder(14,0)+finder(0,14)+'</svg>';
+
+  var BARS=[['Sano','83,3 %',83.3,'var(--p-sano)'],['Quebrado','6,5 %',6.5,'#ffb020'],['Dañado','4,6 %',4.6,'#ff4d4d'],['Verde','3,7 %',3.7,'#b6e04a'],['Impureza','1,9 %',1.9,'#b08cff']];
+  var bars=BARS.map(function(b){return '<div class="bar"><span>'+b[0]+'</span><div><i style="width:'+Math.max(b[2],3)+'%;background:'+b[3]+'"></i></div><span>'+b[1]+'</span></div>'}).join('');
+
+  var S1='<div><div class="phone"><div class="scr"><div class="top"><b>Recepción 000128</b><span class="chip">Sin conexión</span></div>'+TRAY+'<div class="sub">108 granos contados · 3 dudosos</div><div class="bars">'+bars+'</div><div class="btns"><div class="btn sec">Otra foto</div><div class="btn pri">Continuar</div></div></div></div><div class="cap">Resultado del escaneo</div></div>';
+
+  var S2='<div><div class="phone"><div class="scr"><div class="top"><b>Boleta de calidad</b><span class="chip">N.º 000128</span></div><div class="card"><div class="row"><span>Placa</span><span>0000-DEM</span></div><div class="row"><span>Productor</span><span>Productor de ejemplo</span></div><div class="row"><span>Peso bruto</span><span>28,40 t</span></div><div class="row"><span>Humedad</span><span>13,5 %</span></div><div class="row"><span>Fuera de calidad</span><span>16,7 %</span></div></div><div class="card"><div class="big"><div><small>Descuento</small><strong class="acc">2,5 %</strong></div><div style="text-align:right"><small>Peso neto</small><strong>27,69 t</strong></div></div></div><div class="card"><div class="qr">'+QR+'<div><b>Escanea para verificar</b><div class="sub">Foto, conteo y hora de la recepción.</div></div></div></div><div class="btns"><div class="btn pri">Compartir boleta</div></div></div></div><div class="cap">Boleta con QR</div></div>';
+
+  var ROWS=[['10:42','0000-DEM','16,7 %','2,5 %','ds','Con descuento'],['10:31','0001-DEM','6,1 %','0,0 %','ok','En tolerancia'],['10:18','0002-DEM','11,9 %','1,2 %','ds','Con descuento'],['10:05','0003-DEM','4,8 %','0,0 %','ok','En tolerancia']];
+  var rows=ROWS.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td><td><span class="pill '+r[4]+'">'+r[5]+'</span></td></tr>'}).join('');
+  var S3='<div style="min-width:0;max-width:100%"><div class="desk"><div class="top"><b>Acopio de ejemplo · hoy</b><span class="chip">En vivo</span></div><div class="kpis"><div class="kpi"><small>Camiones</small><strong>14</strong></div><div class="kpi"><small>Toneladas</small><strong>392,6</strong></div><div class="kpi"><small>Fuera de calidad</small><strong>9,9 %</strong></div></div><div class="tblw"><table><thead><tr><th>Hora</th><th>Placa</th><th>Fuera de calidad</th><th>Descuento</th><th>Estado</th></tr></thead><tbody>'+rows+'</tbody></table></div></div><div class="cap">Panel del acopio</div></div>';
+
+  var PALS=[
+    {c:'p1',tag:'Opción 1 · la del video',name:'Campo nocturno',desc:'Fondo verde casi negro con verde brillante.',
+     pro:'Es la identidad que ya tiene el video. Impacta en proyector y en sala oscura.',con:'Al sol se lee peor. El verde de la marca se parece al de la clase «verde».',
+     sw:[['Fondo','#0c120c'],['Superficie','#1b241c'],['Texto','#f3f5f1'],['Texto secundario','#8a958c'],['Principal','#3ddc84'],['Acento','#f0b93a'],['Líneas','#2f4233']]},
+    {c:'p2',tag:'Opción 2 · recomendada',name:'Bandeja',desc:'Fondo claro con el azul de la bandeja y un ocre de soya.',
+     pro:'Se lee bien al sol. El azul une la app con la bandeja física y no choca con ninguna clase.',con:'Es la más sobria: llama menos la atención en la sala que la opción 1.',
+     sw:[['Fondo','#f3f6fc'],['Superficie','#ffffff'],['Texto','#0f1a36'],['Texto secundario','#5a6684'],['Principal','#1d4ed8'],['Acento','#b97a00'],['Líneas','#d8dfee']]},
+    {c:'p3',tag:'Opción 3',name:'Grano dorado',desc:'Fondo claro cálido con ámbar y café.',
+     pro:'Remite al grano de inmediato. Los botones ámbar se ven desde lejos.',con:'El ámbar de la marca es casi el mismo que el de la clase «quebrado».',
+     sw:[['Fondo','#f6f4ee'],['Superficie','#ffffff'],['Texto','#2a1f0e'],['Texto secundario','#73654e'],['Principal','#f2b01e'],['Acento','#8a4f0f'],['Líneas','#e4dccb']]},
+    {c:'p4',tag:'Opción 4',name:'Cosecha',desc:'Fondo claro con verde botella y un toque de teja.',
+     pro:'Es el color que el sector agrícola ya reconoce. Buen contraste al sol.',con:'Es el más visto en apps del agro, así que distingue poco. El verde se acerca al de la clase «verde».',
+     sw:[['Fondo','#eff4ef'],['Superficie','#ffffff'],['Texto','#0f2418'],['Texto secundario','#55695b'],['Principal','#0f6b3f'],['Acento','#b3541e'],['Líneas','#d5e0d6']]}
+  ];
+  document.getElementById('pals').innerHTML=PALS.map(function(p){
+    var sw=p.sw.map(function(x){return '<div class="sw"><span style="background:'+x[1]+'"></span><b>'+x[0]+'</b><code>'+x[1]+'</code></div>'}).join('');
+    return '<section class="pal '+p.c+'"><div class="pal-head"><span class="tag">'+p.tag+'</span><h2>'+p.name+'</h2><p class="lead">'+p.desc+'</p></div><div class="procon"><p><b>A favor.</b> '+p.pro+'</p><p><b>En contra.</b> '+p.con+'</p></div><div class="swatches">'+sw+'</div><div class="stage">'+S1+S2+S3+'</div></section>';
+  }).join('');
+  document.getElementById('pals').style.cssText='display:flex;flex-direction:column;gap:40px';
+})();
+</script>

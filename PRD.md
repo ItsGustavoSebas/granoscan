@@ -4,8 +4,8 @@ Clasificador de calidad de soya por foto para acopios de Santa Cruz.
 
 | | |
 |---|---|
-| Versión | 0.1 (borrador para el equipo) |
-| Fecha | 15-nov-2026 |
+| Versión | 0.2 (enfoque en la empresa que recibe el grano) |
+| Fecha | 29-nov-2026 |
 | Evento | National Tech Hackathon Bolivia 2026, categoría Agroindustria y Logística |
 | Fechas clave | Departamental: 28-nov-2026. Final nacional: 4 al 6-dic-2026 |
 | Equipo | 3 personas |
@@ -21,15 +21,18 @@ GranoScan es una app web instalable en el celular del recibidor. El recibidor ex
 
 La app reemplaza la inspección visual, no el calado ni la medición de humedad.
 
+**Enfoque (decidido el 29-nov-2026).** GranoScan es una herramienta para la empresa que recibe el grano: acopios, industrias aceiteras y cooperativas. Ella la compra, la instala y la usa para controlar su propia recepción. El productor no la pide ni la paga; recibe la boleta con QR como un beneficio adicional, que a la empresa le sirve para cerrar reclamos.
+
 ## 2. Problema
 
-La versión completa está en `docs/problematica.md`. En corto:
+La versión completa está en `docs/problematica.md`. Visto desde la empresa que recibe:
 
-- La calidad que define el pago depende del ojo de una persona.
-- Dos recibidores pueden dar resultados distintos para la misma muestra.
-- El productor no puede comprobar ni discutir el descuento.
-- El acopio no puede demostrar que clasificó bien ni auditar a su personal.
-- No quedan datos de calidad por proveedor o por zona.
+- La calidad que define cuánto paga depende del ojo de cada recibidor.
+- Dos recibidores, o dos turnos, pueden dar resultados distintos para la misma muestra.
+- Si el recibidor descuenta de menos, la empresa paga por una calidad que no recibió. Si descuenta de más, pierde al proveedor.
+- La empresa no puede auditar a su personal ni comprobar después qué entró: no queda foto ni conteo.
+- Ante un reclamo de un proveedor no tiene con qué demostrar su clasificación, y la discusión frena la fila de camiones.
+- No tiene datos de calidad por proveedor, por zona ni por recibidor para negociar o para decidir a quién comprar.
 
 ## 3. Objetivos
 
@@ -37,13 +40,13 @@ La versión completa está en `docs/problematica.md`. En corto:
 
 1. Una demo de 3 minutos, en vivo, que clasifique una muestra real de soya frente al jurado.
 2. Mostrar el ciclo completo: foto, resultado, boleta con QR, panel del acopio.
-3. Llegar con al menos una prueba hecha con granos de un acopio real y una frase de un recibidor o un productor.
+3. Llegar con al menos una prueba hecha con granos de un acopio real y una frase de un jefe de acopio o de un recibidor.
 
 ### 3.2 Para el producto
 
-1. Que el descuento por calidad tenga respaldo: foto, conteo y fecha.
-2. Que la misma muestra dé el mismo resultado sin importar quién la reciba.
-3. Que el acopio tenga datos de calidad por proveedor y por zona.
+1. Que la empresa reciba con un mismo criterio en todos sus turnos, recibidores y puntos de recepción.
+2. Que cada descuento tenga respaldo (foto, conteo y fecha) para auditar al personal y para responder reclamos.
+3. Que la empresa tenga datos de calidad por proveedor, por zona y por recibidor.
 
 ### 3.3 Metas medibles del prototipo
 
@@ -67,11 +70,11 @@ Son metas propuestas por nosotros, no cifras de un estándar.
 
 | Persona | Qué hace | Qué necesita |
 |---|---|---|
-| Recibidor (usuario principal) | Recibe el camión, saca la muestra y decide la calidad | Rapidez, pocas pantallas, que funcione con guantes, polvo y mala señal |
-| Jefe de acopio o de calidad (comprador) | Responde por los descuentos y por las disputas | Ver todas las recepciones, comparar recibidores, exportar datos |
-| Productor o transportista | Entrega la carga y recibe el pago | Entender el descuento y tener una prueba |
+| Jefe de acopio o de calidad (quien decide la compra) | Responde por lo que la empresa paga y por los reclamos | Un mismo criterio en toda la recepción, auditar a su personal, comparar proveedores, exportar datos |
+| Recibidor (quien la usa a diario) | Recibe el camión, saca la muestra y decide la calidad | Rapidez, pocas pantallas, que funcione con guantes, polvo y mala señal; un respaldo cuando le discuten |
+| Productor o transportista (no es usuario) | Entrega la carga y recibe el pago | Recibe la boleta con QR. No instala nada ni necesita cuenta |
 
-Cliente que paga: acopios, industrias aceiteras y cooperativas que compran soya. **[SUPUESTO]** Paga el acopio y no el productor, porque el acopio es quien instala el proceso.
+Cliente que paga: la empresa que recibe el grano, sea acopio, industria aceitera o cooperativa. El productor no puede exigirle una app a quien le compra, así que el producto se vende y se justifica por lo que le resuelve a la empresa.
 
 ## 5. Alcance
 
@@ -105,9 +108,9 @@ Cliente que paga: acopios, industrias aceiteras y cooperativas que compran soya.
 7. El recibidor puede corregir un grano mal clasificado tocándolo. La corrección queda registrada.
 8. Escribe la humedad que le dio su medidor.
 9. La app calcula el descuento con la tabla del acopio y muestra el resumen.
-10. El recibidor confirma. Se genera la boleta con QR.
-11. El productor escanea el QR y ve la foto, el conteo, el descuento y la hora.
-12. La recepción aparece en el panel del acopio en cuanto el teléfono tiene señal.
+10. El recibidor confirma. Se genera la boleta con QR, que queda como registro de la empresa.
+11. La recepción aparece en el panel del acopio en cuanto el teléfono tiene señal. El jefe puede abrirla y ver la foto y el conteo.
+12. Si el productor o el transportista quiere, escanea el QR y ve la foto, el conteo, el descuento y la hora.
 
 ## 7. Requisitos funcionales
 
@@ -153,10 +156,12 @@ Prioridad: **P0** sin esto no hay demo. **P1** debería estar. **P2** si sobra t
 |---|---|---|
 | RF-30 | Lista de recepciones del día con su resultado y su descuento | P0 |
 | RF-31 | Totales del día: camiones, toneladas, promedio de cada clase | P0 |
-| RF-32 | Comparación entre recibidores y entre proveedores | P1 |
+| RF-32 | Comparación entre recibidores y entre proveedores. Con el enfoque en la empresa, es la pantalla que vende el producto | P0 |
 | RF-33 | Editar la tabla de descuentos | P1 |
 | RF-34 | Exportar a CSV | P2 |
 | RF-35 | Mapa de calidad por zona de origen | P2 |
+| RF-36 | Detalle de una recepción para auditar: fotos, conteo y correcciones que hizo el recibidor | P1 |
+| RF-37 | Aviso cuando una recepción se aleja mucho del promedio de ese proveedor o tiene muchas correcciones manuales | P2 |
 
 ### Cuentas
 
@@ -279,10 +284,10 @@ No encontramos un conjunto público de granos de soya boliviana. Hay conjuntos a
 
 | Tiempo | Qué pasa |
 |---|---|
-| 0:00 a 0:25 | El problema, con la frase de un productor o un recibidor real |
-| 0:25 a 1:30 | En vivo: se vierte soya en la bandeja, foto, los granos se colorean en pantalla y aparece el resultado |
-| 1:30 a 2:00 | Boleta con QR. Un jurado la escanea con su propio celular y ve la foto |
-| 2:00 a 2:30 | Panel del acopio en la pantalla grande, con la recepción recién hecha |
+| 0:00 a 0:25 | El problema de la empresa: paga según el ojo de cada recibidor y no puede comprobarlo. Con la frase de un jefe de acopio o un recibidor real |
+| 0:25 a 1:25 | En vivo: se vierte soya en la bandeja, foto, los defectos se marcan en pantalla y aparece el resultado |
+| 1:25 a 2:10 | Panel del acopio en la pantalla grande: la recepción recién hecha, y la comparación entre recibidores y entre proveedores |
+| 2:10 a 2:30 | Boleta con QR. Un jurado la escanea con su propio celular y ve la foto: así se cierra un reclamo |
 | 2:30 a 3:00 | Cliente, referentes de Canadá y Argentina, y qué se haría con el capital semilla |
 
 Respaldos obligatorios: el teléfono en modo avión para demostrar que no depende del wifi, una foto ya tomada lista para cargar desde la galería, y el video de `videos/` por si falla todo.
@@ -308,7 +313,8 @@ Quedan 13 días hasta el departamental. Reparto sugerido: una persona en visión
 
 Todo esto es hipótesis hasta hablar con acopios.
 
-- **Quién paga:** el acopio o la industria.
+- **Quién paga:** la empresa que recibe el grano. Es una decisión del equipo, no una hipótesis.
+- **Por qué pagaría:** deja de pagar por calidad que no recibe, usa un mismo criterio en todos sus puntos, puede auditar a su personal y responde reclamos con una foto.
 - **Cómo:** suscripción mensual por punto de recepción, con la bandeja incluida.
 - **Precio:** por definir en las entrevistas. La referencia para compararlo es lo que cuesta hoy una disputa o un punto de descuento mal aplicado en un camión.
 - **Entrada:** un piloto gratuito durante una cosecha en un solo acopio, a cambio de datos y de una carta de referencia.
@@ -324,7 +330,9 @@ Todo esto es hipótesis hasta hablar con acopios.
 | Granos encimados que no se separan | Media | Control que pide extender mejor; bandeja con poca cantidad por foto |
 | El proceso real del acopio no es como lo describimos | Media | La visita de los primeros días; ajustar clases y flujo ahí |
 | El jurado pregunta por la certificación oficial | Alta | Respuesta honesta: es una herramienta de respaldo y consistencia, no un instrumento certificado; Argentina ya validó el método en 2025 |
-| El recibidor siente que la app lo vigila | Media | Presentarla como su respaldo ante un reclamo; él confirma y puede corregir |
+| El recibidor siente que la app lo vigila | Alta, porque ahora la auditoría es parte de lo que se vende | Presentarla como su respaldo ante un reclamo; él confirma y puede corregir; involucrar a un recibidor en las pruebas |
+| El productor desconfía de una herramienta que es del comprador | Media | La boleta con QR le muestra la misma foto y el mismo conteo que ve la empresa |
+| La empresa cree que hoy el criterio «a ojo» le conviene | Media | Preguntarlo en las entrevistas; mostrar el costo de descontar de menos y de perder proveedores |
 | Depender de YOLO con licencia AGPL | Baja | El enfoque de la sección 10 no lo usa |
 
 ## 17. Preguntas abiertas
@@ -336,6 +344,8 @@ Todo esto es hipótesis hasta hablar con acopios.
 5. ¿Cuántas disputas hay y cómo se resuelven?
 6. ¿Qué exige el hackatón: repositorio público, formato de la demo, criterios de puntaje? No encontré las bases.
 7. ¿En qué fechas es la próxima cosecha, para ofrecer un piloto?
+8. ¿Quién decide una compra así dentro de la empresa: el jefe de acopio, calidad o gerencia?
+9. ¿La empresa siente que pierde plata por la inspección a ojo, o cree que le favorece? De esta respuesta depende todo el argumento de venta.
 
 ## 18. Referentes
 
