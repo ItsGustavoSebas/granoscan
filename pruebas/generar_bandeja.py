@@ -13,6 +13,12 @@ clases = ["sano"] * 90 + ["quebrado"] * 7 + ["danado"] * 5 + ["verde"] * 4 + ["i
 random.shuffle(clases)
 color = {"sano": (220, 186, 118), "quebrado": (224, 190, 124), "danado": (112, 76, 46),
          "verde": (150, 176, 82), "impureza": (96, 97, 100)}
+# Con --dificil los defectos se parecen más al grano sano: daño leve, verde amarillento y quebrados grandes.
+DIFICIL = "--dificil" in sys.argv
+if DIFICIL:
+    random.seed(23)
+    random.shuffle(clases)
+    color.update({"danado": (150, 112, 70), "verde": (188, 180, 96)})
 k = 0
 for fila in range(9):
     for col in range(12):
@@ -20,7 +26,7 @@ for fila in range(9):
         x = 110 + col * 71 + random.uniform(-9, 9)
         y = 95 + fila * 64 + random.uniform(-7, 7)
         rx, ry = (17, 14)
-        if c == "quebrado": rx, ry = (11, 9)
+        if c == "quebrado": rx, ry = (13, 10) if DIFICIL else (11, 9)
         if c == "impureza": rx, ry = (26, 7)
         capa = Image.new("RGBA", (80, 80), (0, 0, 0, 0))
         dd = ImageDraw.Draw(capa)

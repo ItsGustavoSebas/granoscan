@@ -7,6 +7,7 @@ import Recibidor from './Recibidor';
 import Panel from './Panel';
 import Historial from './Historial';
 import Inicio from './Inicio';
+import Evaluacion from './Evaluacion';
 import Descuentos from './Descuentos';
 import BoletaPublica from './BoletaPublica';
 import { AvisoBorrador, ProveedorIdioma, SelectorIdioma, useIdioma } from './i18n';
@@ -140,7 +141,7 @@ function App() {
   }, [sesion]);
 
   // La landing es la portada. La app vive en las rutas que empiezan con "#/":
-  // #/app (inicio), #/recepcion, #/historial, #/panel, #/descuentos y #/b/<código>. Cualquier otro hash es un ancla de la landing.
+  // #/app (inicio), #/recepcion, #/historial, #/panel, #/descuentos, #/evaluacion y #/b/<código>. Cualquier otro hash es un ancla de la landing.
   // Con sesión, la landing también abre el menú: si no, no habría cómo volver a la app.
   if (!ruta.startsWith('/') || ruta === '/')
     return (
@@ -168,6 +169,7 @@ function App() {
   else if (ruta === '/recepcion') contenido = <Recibidor perfil={perfil} />;
   else if (ruta === '/panel') contenido = <Panel perfil={perfil} />;
   else if (ruta === '/historial') contenido = <Historial />;
+  else if (ruta === '/evaluacion') contenido = <Evaluacion />;
   else if (ruta === '/descuentos') contenido = <Descuentos perfil={perfil} />;
   else contenido = <Inicio perfil={perfil} />;
 

@@ -535,6 +535,16 @@
     .asistente-mic.oyendo, .ondas i, .menu-lateral, .menu-velo, .selector-lista { animation: none; }
     .ondas i { height: 12px; }
   }
+  /* Ajustes tras verlo publicado */
+  .grafico { max-width: 440px; margin-inline: auto; }
+  .inicio .rejilla { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 20px; align-items: start; }
+
+  /* Evaluación: con IA y sin IA */
+  .evaluacion td.frase { white-space: normal; min-width: 260px; max-width: 560px; }
+  .agregar { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; margin-top: 12px; }
+  .conteos { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; width: 100%; }
+  .resumen { white-space: pre-wrap; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.5; margin: 0; overflow-x: auto; }
+
 }
 
 @keyframes onda { 0%, 100% { height: 5px; } 50% { height: 18px; } }
