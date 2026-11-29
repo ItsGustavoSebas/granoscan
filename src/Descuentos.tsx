@@ -93,7 +93,9 @@ export default function Descuentos({ perfil }: { perfil: Perfil }) {
           <div className="tarjeta">Guardando la tabla…</div>
         </div>
       )}
-      <h2>Tabla de descuentos</h2>
+      <h2>
+        La tabla de <span className="pieza-resaltado">descuentos</span>.
+      </h2>
       <p className="tenue">
         Versión vigente: {version || 'ninguna'}. Por cada factor: hasta la tolerancia no se descuenta; cada punto por encima descuenta lo
         indicado; desde el límite de rechazo, la carga se rechaza.

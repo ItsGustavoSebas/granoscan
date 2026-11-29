@@ -6,6 +6,7 @@ import type { Perfil } from './tipos';
 import Recibidor from './Recibidor';
 import Panel from './Panel';
 import Historial from './Historial';
+import Inicio from './Inicio';
 import Descuentos from './Descuentos';
 import BoletaPublica from './BoletaPublica';
 import { AvisoBorrador, ProveedorIdioma, SelectorIdioma, useIdioma } from './i18n';
@@ -77,6 +78,17 @@ function App() {
   const [prueba, setPrueba] = useState(false);
   const [sinPerfil, setSinPerfil] = useState(false);
   const { t } = useIdioma();
+  const [enLinea, setEnLinea] = useState(navigator.onLine);
+
+  useEffect(() => {
+    const f = () => setEnLinea(navigator.onLine);
+    addEventListener('online', f);
+    addEventListener('offline', f);
+    return () => {
+      removeEventListener('online', f);
+      removeEventListener('offline', f);
+    };
+  }, []);
 
   useEffect(() => {
     if (!supabase) return;
@@ -103,7 +115,7 @@ function App() {
   }, [sesion]);
 
   // La landing es la portada. La app vive en las rutas que empiezan con "#/":
-  // #/app, #/historial, #/panel, #/descuentos y #/b/<código>. Cualquier otro hash es un ancla de la landing.
+  // #/app (inicio), #/recepcion, #/historial, #/panel, #/descuentos y #/b/<código>. Cualquier otro hash es un ancla de la landing.
   if (!ruta.startsWith('/') || ruta === '/') return <Portada />;
 
   const publica = ruta.startsWith('/b/');
@@ -121,17 +133,18 @@ function App() {
         </button>
       </div>
     );
+  else if (ruta === '/recepcion') contenido = <Recibidor perfil={perfil} />;
   else if (ruta === '/panel') contenido = <Panel perfil={perfil} />;
   else if (ruta === '/historial') contenido = <Historial />;
   else if (ruta === '/descuentos') contenido = <Descuentos perfil={perfil} />;
-  else contenido = <Recibidor perfil={perfil} />;
+  else contenido = <Inicio perfil={perfil} />;
 
   // El asistente de voz acompaña en todas las pantallas de la app, menos en la de entrada.
   const conAsistente = publica || !!perfil || prueba;
 
   return (
-    <ProveedorAsistente visible={conAsistente}>
     <div className={conAsistente ? 'gs con-asistente' : 'gs'}>
+    <ProveedorAsistente visible={conAsistente}>
       <header className="cabecera">
         <a className="marca" href={publica ? '#/' : '#/app'}>
           <span className="logo" />
@@ -140,6 +153,9 @@ function App() {
         {!publica && perfil && (
           <nav>
             <a href="#/app" className={ruta === '/app' ? 'activo' : ''}>
+              {t('nav.inicio')}
+            </a>
+            <a href="#/recepcion" className={ruta === '/recepcion' ? 'activo' : ''}>
               {t('nav.recepcion')}
             </a>
             <a href="#/historial" className={ruta === '/historial' ? 'activo' : ''}>
@@ -161,6 +177,7 @@ function App() {
           </nav>
         )}
       </header>
+      {!enLinea && <p className="sin-senal">{t('sinSenal')}</p>}
       <div className="franja-idioma">
         <SelectorIdioma />
       </div>
@@ -170,8 +187,8 @@ function App() {
         </div>
         {contenido}
       </main>
-    </div>
     </ProveedorAsistente>
+    </div>
   );
 }
 

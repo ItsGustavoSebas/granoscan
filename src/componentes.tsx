@@ -76,15 +76,19 @@ export function FotoMarcada({
   return <canvas ref={ref} className={alTocar ? 'foto tocable' : 'foto'} onClick={tocar} />;
 }
 
+// Una fila por clase: el punto con su color, el nombre, la barra en tinta y el porcentaje.
 export function Barras({ porcentajes }: { porcentajes: Record<Clase, number> }) {
   const { t } = useIdioma();
   return (
     <div className="tarjeta barras">
       {CLASES.map((c) => (
         <div className="barra" key={c}>
-          <span>{t('clase.' + c)}</span>
+          <span>
+            <i className="punto" style={{ background: COLOR[c] }} />
+            {t('clase.' + c)}
+          </span>
           <div>
-            <i style={{ width: `${Math.max(porcentajes[c] ?? 0, 1.5)}%`, background: COLOR[c] }} />
+            <i style={{ width: `${Math.max(porcentajes[c] ?? 0, 1.5)}%` }} />
           </div>
           <b>{num(porcentajes[c] ?? 0)} %</b>
         </div>
@@ -127,39 +131,67 @@ export interface DatosBoleta {
   descuento_total: number | null;
   granos_total: number | null;
   porcentajes: Record<Clase, number>;
+  precio_t?: number | null;
   rechazo?: string | null;
   anulada?: string | null; // motivo de la anulación
 }
 
+export const montoDe = (d: Pick<DatosBoleta, 'peso_neto_t' | 'precio_t'>) =>
+  d.peso_neto_t != null && d.precio_t != null ? Math.round(d.peso_neto_t * d.precio_t * 100) / 100 : null;
+
+// La boleta: arriba, quién y cuándo, con la placa bien grande; abajo, el talón con el QR y las cifras.
+// El sello dice en qué quedó la recepción y solo aparece cuando ya está guardada.
 export function Boleta({ d, children }: { d: DatosBoleta; children?: React.ReactNode }) {
   const fuera = 100 - (d.porcentajes.sano ?? 0);
+  const monto = montoDe(d);
   const { t } = useIdioma();
+  const sello = d.anulada != null ? 'anulada' : d.numero == null ? null : d.rechazo ? 'rechazada' : 'aceptada';
   return (
     <>
       {d.anulada != null && <p className="error"><b>{t('bol.anulada')}</b> {d.anulada}</p>}
       {d.rechazo && <p className="error"><b>{t('res.rechazada')}</b> {d.rechazo}</p>}
-      <div className="tarjeta">
-        <Fila a={t('bol.boleta')} b={d.numero != null ? `N.º ${String(d.numero).padStart(6, '0')}` : t('bol.sinGuardar')} />
-        {d.acopio && <Fila a={t('bol.acopio')} b={d.acopio} />}
-        <Fila a={t('bol.fecha')} b={new Date(d.capturada_en).toLocaleString('es-BO', { dateStyle: 'short', timeStyle: 'short' })} />
-        <Fila a={t('bol.placa')} b={d.placa || '—'} />
-        {d.productor !== undefined && <Fila a={t('rec.productor')} b={d.productor || '—'} />}
-        <Fila a={t('bol.pesoBruto')} b={d.peso_bruto_t != null ? `${num(d.peso_bruto_t, 2)} t` : '—'} />
-        <Fila a={t('bol.humedad')} b={d.humedad != null ? `${num(d.humedad)} %` : '—'} />
-        <Fila a={t('bol.granos')} b={String(d.granos_total ?? '—')} />
-        <Fila a={t('bol.fuera')} b={`${num(fuera)} %`} />
-      </div>
-      <div className="tarjeta grande">
-        <div>
-          <small>{t('res.descuento')}</small>
-          <strong className="acento">{num(d.descuento_total ?? 0)} %</strong>
+      <div className="tarjeta boleta">
+        {sello && (
+          <span className={`pieza-sello sello-estampa sello-${sello}`}>
+            {t(sello === 'anulada' ? 'bol.anuladaSello' : sello === 'rechazada' ? 'bol.rechazada' : 'bol.aceptada')}
+          </span>
+        )}
+        <div className="boleta-cabeza">
+          <small>
+            {new Date(d.capturada_en).toLocaleString('es-BO', { dateStyle: 'short', timeStyle: 'short' })}
+            {d.acopio ? ` · ${d.acopio}` : ''}
+          </small>
+          <strong>{d.placa || '—'}</strong>
+          {d.productor !== undefined && <span>{d.productor || '—'}</span>}
         </div>
-        <div className="der">
-          <small>{t('res.neto')}</small>
-          <strong>{d.peso_neto_t != null ? `${num(d.peso_neto_t, 2)} t` : '—'}</strong>
+        <div className="boleta-filas">
+          <Fila a={t('bol.boleta')} b={d.numero != null ? `N.º ${String(d.numero).padStart(6, '0')}` : t('bol.sinGuardar')} />
+          <Fila a={t('bol.pesoBruto')} b={d.peso_bruto_t != null ? `${num(d.peso_bruto_t, 2)} t` : '—'} />
+          <Fila a={t('bol.humedad')} b={d.humedad != null ? `${num(d.humedad)} %` : '—'} />
+          <Fila a={t('bol.granos')} b={String(d.granos_total ?? '—')} />
+          <Fila a={t('bol.fuera')} b={`${num(fuera)} %`} />
+          {d.precio_t != null && <Fila a={t('bol.precio')} b={`US$ ${num(d.precio_t, 2)}`} />}
+        </div>
+        <div className="boleta-talon">
+          <div className="grande">
+            <div>
+              <small>{t('res.descuento')}</small>
+              <strong className="acento">{num(d.descuento_total ?? 0)} %</strong>
+            </div>
+            <div className="der">
+              <small>{t('res.neto')}</small>
+              <strong>{d.peso_neto_t != null ? `${num(d.peso_neto_t, 2)} t` : '—'}</strong>
+            </div>
+          </div>
+          {monto != null && (
+            <div className="monto">
+              <small>{t('bol.monto')}</small>
+              <strong>US$ {num(monto, 2)}</strong>
+            </div>
+          )}
+          {children}
         </div>
       </div>
-      {children}
     </>
   );
 }

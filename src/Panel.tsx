@@ -12,6 +12,8 @@ export interface Fila {
   productor_texto: string | null;
   descuento_total: number | null;
   peso_bruto_t: number | null;
+  peso_neto_t: number | null;
+  precio_t: number | null;
   capturada_en: string;
   codigo_publico: string;
   estado: 'confirmada' | 'anulada';
@@ -41,7 +43,7 @@ export async function cargarRecepciones(): Promise<{ filas: Fila[]; error: strin
   const { data, error } = await supabase
     .from('recepciones')
     .select(
-      'id, numero, placa, productor_texto, descuento_total, peso_bruto_t, capturada_en, codigo_publico, estado, rechazada, motivo_anulacion, usuarios!recepciones_usuario_id_fkey(nombre), resultados(clase, porcentaje), fotos(correcciones(id))',
+      'id, numero, placa, productor_texto, descuento_total, peso_bruto_t, peso_neto_t, precio_t, capturada_en, codigo_publico, estado, rechazada, motivo_anulacion, usuarios!recepciones_usuario_id_fkey(nombre), resultados(clase, porcentaje), fotos(correcciones(id))',
     )
     .in('estado', ['confirmada', 'anulada'])
     .order('capturada_en', { ascending: false })
@@ -212,13 +214,14 @@ export default function Panel({ perfil }: { perfil: Perfil }) {
       },
     }),
     ayuda: () =>
-      'Este es el panel. Puede preguntarme cuántos camiones llegaron, qué recibidor descuenta más o cómo viene un productor. También: cambia el periodo, o descarga el archivo.',
+      'Este es el panel. Puedes preguntarme cuántos camiones llegaron, qué recibidor descuenta más o cómo viene un productor. También: cambia el periodo, o descarga el archivo.',
+    sugerencias: () => ['¿Cuántos camiones llegaron?', '¿Qué recibidor descuenta más?', 'Descarga el archivo'],
     alActivar: () =>
       decir(
         `Este es el panel. Hay ${validas.length} camiones en el periodo` +
           (fueraMedia != null ? `, con ${num(fueraMedia)} por ciento fuera de calidad en promedio` : '') +
           (alertas.size ? `, y ${alertas.size} para revisar.` : '.') +
-          ' Pregúnteme lo que necesite.',
+          ' Pregúntame lo que necesites.',
       ),
   });
 
@@ -245,7 +248,7 @@ export default function Panel({ perfil }: { perfil: Perfil }) {
       )}
       <div className="barra-titulo">
         <h2>
-          Panel del acopio <span className="chip">En vivo</span>
+          El <span className="pieza-resaltado">panel</span> del acopio. <span className="chip">En vivo</span>
         </h2>
         <div className="acciones">
           <SelectorPeriodo valor={periodo} alCambiar={setPeriodo} />

@@ -384,7 +384,7 @@ $$;
 revoke all on function public.vincular_usuario(text, text, text, uuid) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
--- 12. Rechazo de carga y anulación (agregado el 29-nov)
+-- 12. Rechazo de carga, anulación y precio por tonelada (agregado el 29-nov)
 -- ---------------------------------------------------------------------------
 
 alter table public.recepciones
@@ -392,7 +392,9 @@ alter table public.recepciones
   add column if not exists motivo_rechazo text,
   add column if not exists motivo_anulacion text,
   add column if not exists anulada_en timestamptz,
-  add column if not exists anulada_por uuid references public.usuarios (id) on delete set null;
+  add column if not exists anulada_por uuid references public.usuarios (id) on delete set null,
+  -- Precio por tonelada: permite mostrar el monto a pagar y lo descontado en plata.
+  add column if not exists precio_t numeric(10,2) check (precio_t >= 0);
 
 create or replace function public.boleta_publica(codigo text)
 returns jsonb
@@ -416,6 +418,7 @@ as $$
     'rechazada',       r.rechazada,
     'motivo_rechazo',  r.motivo_rechazo,
     'motivo_anulacion', r.motivo_anulacion,
+    'precio_t',        r.precio_t,
     'resultados', coalesce((
       select jsonb_agg(jsonb_build_object(
                'clase', x.clase, 'cantidad', x.cantidad,
