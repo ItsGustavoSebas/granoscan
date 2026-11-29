@@ -3,6 +3,7 @@ import { Pause, Play, Volume2, VolumeX } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { VIDEO } from "@/components/portada/datos"
+import { useTextosPortada } from "@/components/portada/textos"
 import estilos from "@/components/portada/portada.module.css"
 
 /**
@@ -20,6 +21,7 @@ import estilos from "@/components/portada/portada.module.css"
 export function Video({ fuentes }: { fuentes: NonNullable<typeof VIDEO> }) {
   const video = React.useRef<HTMLVideoElement>(null)
   const ambiente = React.useRef<HTMLCanvasElement>(null)
+  const T = useTextosPortada()
   const [conSonido, setConSonido] = React.useState(false)
   const [solo, setSolo] = React.useState(true)
   const [andando, setAndando] = React.useState(false)
@@ -132,7 +134,7 @@ export function Video({ fuentes }: { fuentes: NonNullable<typeof VIDEO> }) {
             loop
             playsInline
             preload="none"
-            aria-label="GranoScan: la foto de la muestra, el conteo por clase y la boleta con QR"
+            aria-label={T.video.etiqueta}
             onPlay={() => setAndando(true)}
             onPause={() => setAndando(false)}
             className="block aspect-[9/16] w-full bg-[var(--papel)] object-cover md:aspect-video"
@@ -158,7 +160,7 @@ export function Video({ fuentes }: { fuentes: NonNullable<typeof VIDEO> }) {
               )}
             >
               <Play aria-hidden="true" className="size-4" />
-              Ver el video
+              {T.video.ver}
             </button>
           ) : null}
 
@@ -170,7 +172,7 @@ export function Video({ fuentes }: { fuentes: NonNullable<typeof VIDEO> }) {
                 setSolo(false)
                 video.current?.pause()
               }}
-              aria-label="Pausar el video"
+              aria-label={T.video.pausar}
               className="absolute right-16 bottom-3 flex size-11 items-center justify-center rounded-full bg-[var(--tinta)]/80 text-white backdrop-blur transition-colors hover:bg-[var(--tinta)] md:right-[4.5rem] md:bottom-4"
             >
               <Pause aria-hidden="true" className="size-5" />
@@ -188,7 +190,7 @@ export function Video({ fuentes }: { fuentes: NonNullable<typeof VIDEO> }) {
               if (!pausadoAMano.current) v?.play().catch(() => {})
             }}
             aria-pressed={conSonido}
-            aria-label={conSonido ? "Quitar sonido" : "Activar sonido"}
+            aria-label={conSonido ? T.video.quitarSonido : T.video.activarSonido}
             className="absolute right-3 bottom-3 flex size-11 items-center justify-center rounded-full bg-[var(--tinta)]/80 text-white backdrop-blur transition-colors hover:bg-[var(--tinta)] md:right-4 md:bottom-4"
           >
             {conSonido ? (
@@ -200,7 +202,7 @@ export function Video({ fuentes }: { fuentes: NonNullable<typeof VIDEO> }) {
         </div>
       </div>
       <p className="relative mt-6 text-center text-[14.5px] text-[var(--papel)]/75">
-        Así funciona GranoScan.
+        {T.video.asi}
       </p>
     </section>
   )

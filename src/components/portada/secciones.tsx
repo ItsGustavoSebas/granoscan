@@ -4,7 +4,8 @@ import { ArrowUpRight, Plus } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Logo } from "@/components/marca/logo"
 import { FrambuVivo } from "@/components/marca/frambu-vivo"
-import { CONTACTO, PREGUNTAS } from "@/components/portada/datos"
+import { CONTACTO } from "@/components/portada/datos"
+import { useTextosPortada } from "@/components/portada/textos"
 import { prepararTrazos } from "@/components/portada/trazos"
 import estilos from "@/components/portada/portada.module.css"
 import { CON_MOVIMIENTO, gsap, useGSAP } from "@/components/portada/gsap"
@@ -79,6 +80,7 @@ export function useMovimiento(
 const TITULO_DE_SECCION = "text-[clamp(2.1rem,3.6vw,3.3rem)]"
 
 export function Preguntas() {
+  const T = useTextosPortada()
   return (
     <section
       id="preguntas"
@@ -90,11 +92,11 @@ export function Preguntas() {
           <h2
             className={cn(estilos.titular, "max-w-[16ch]", TITULO_DE_SECCION)}
           >
-            Lo que pregunta primero un jefe de acopio.
+            {T.preguntas.titulo}
           </h2>
         </div>
         <div className="border-b border-[var(--regla)]">
-          {PREGUNTAS.map((pregunta) => (
+          {T.preguntas.items.map((pregunta) => (
             <details
               key={pregunta.p}
               className="group border-t border-[var(--regla)] [&_summary::-webkit-details-marker]:hidden"
@@ -117,6 +119,7 @@ export function Preguntas() {
 }
 
 export function Cierre() {
+  const T = useTextosPortada()
   const raiz = useRef<HTMLElement>(null)
   useMovimiento(raiz)
 
@@ -137,12 +140,10 @@ export function Cierre() {
             "js-sube mt-2 max-w-[18ch] text-[clamp(2.4rem,5vw,4.4rem)] text-[var(--papel)]"
           )}
         >
-          <span className="block text-balance">Cada camión, con su foto.</span>
+          <span className="block text-balance">{T.cierre.linea1}</span>
           <span>
-            Cada descuento,{" "}
-            <span className="whitespace-nowrap text-[var(--accion-clara)]">
-              con respaldo.
-            </span>
+            {T.cierre.linea2}{" "}
+            <span className="text-[var(--accion-clara)]">{T.cierre.clave}</span>
           </span>
         </h2>
         <div className="js-sube mt-10 flex flex-col items-center gap-4">
@@ -159,8 +160,7 @@ export function Cierre() {
             </a>
           ) : null}
           <p className="max-w-[44ch] text-[14.5px] text-[var(--papel)]/75">
-            Buscamos un acopio de Santa Cruz para probarlo durante una cosecha,
-            sin costo.
+            {T.cierre.prueba}
           </p>
         </div>
       </div>
@@ -168,13 +168,11 @@ export function Cierre() {
         <div className="flex flex-col gap-3 text-[14px] text-[var(--tinta)]/70 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-8">
           <Logo className="text-lg text-[var(--tinta)]" />
           <span className="sm:flex-1">
-            Santa Cruz, Bolivia · National Tech Hackathon Bolivia 2026
+            {T.cierre.lugar}
           </span>
         </div>
         <p className="mt-4 max-w-[90ch] text-[12.5px] text-[var(--tinta)]/65">
-          Las pantallas son de un prototipo. La muestra, sus porcentajes, el
-          descuento, las placas y el productor son de ejemplo. GranoScan no
-          reemplaza el calado ni la medición de humedad. Soyi se mueve con{" "}
+          {T.cierre.descargo}{" "}
           <a
             href="/licencias/boopface.txt"
             className="underline underline-offset-2 hover:text-[var(--tinta)]"

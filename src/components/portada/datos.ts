@@ -1,8 +1,9 @@
 /**
- * El contenido de la landing: sus textos y la muestra de ejemplo que se ve en
- * los celulares. Todo sale de `PRD.md`; nada promete lo que el prototipo no
- * hace. La muestra, la placa, el productor y el descuento son de ejemplo, y la
- * landing lo dice al pie.
+ * El contenido de la landing que no es texto: los enlaces, las pantallas de
+ * cada paso y la muestra de ejemplo que se ve en los celulares. Los textos,
+ * por idioma, están en `textos.ts`. Todo sale de `PRD.md`; nada promete lo que
+ * el prototipo no hace. La muestra, la placa, el productor y el descuento son
+ * de ejemplo, y la landing lo dice al pie.
  */
 
 /** A dónde lleva el botón principal de la barra y de la entrada: al cierre. */
@@ -26,31 +27,24 @@ export const VIDEO: {
   caratulaVertical: string
 } | null = null
 
+/** Las anclas de la barra; su texto, en `textos.ts` (`anclas`). */
 export const ANCLAS = [
-  { href: "#como-funciona", texto: "Cómo funciona" },
-  { href: "#incluye", texto: "Qué incluye" },
-  { href: "#preguntas", texto: "Preguntas" },
+  { href: "#como-funciona", clave: "comoFunciona" },
+  { href: "#incluye", clave: "queIncluye" },
+  { href: "#preguntas", clave: "preguntas" },
   // La app (recepción, historial y panel) vive en las rutas "#/…": ver src/main.tsx.
-  { href: "#/app", texto: "Entrar" },
-]
+  { href: "#/app", clave: "entrar" },
+] as const
 
 export type ClaseDeGrano = "sano" | "quebrado" | "danado" | "verde" | "impureza"
 
-export const CLASES: { clave: ClaseDeGrano; nombre: string }[] = [
-  { clave: "sano", nombre: "Sano" },
-  { clave: "quebrado", nombre: "Quebrado" },
-  { clave: "danado", nombre: "Dañado" },
-  { clave: "verde", nombre: "Verde" },
-  { clave: "impureza", nombre: "Impureza" },
-]
+export const CLASES: ClaseDeGrano[] = ["sano", "quebrado", "danado", "verde", "impureza"]
 
 /** La muestra de ejemplo. Los porcentajes suman 100. */
 export const MUESTRA = {
   placa: "2847-KTR",
-  productor: "Productor de ejemplo",
-  recibidor: "Recibidor 2",
+  // El productor, el recibidor y la fecha cambian con el idioma: `textos.ts`.
   hora: "10:42",
-  fecha: "14-mar",
   granos: 312,
   porcentajes: {
     sano: 83.3,
@@ -81,102 +75,15 @@ export type ClaveDePantalla =
   | "panel"
   | "respaldo"
 
-/**
- * Lo que incluye, con la pantalla que muestra el celular. Cada una nombra lo
- * que antes se hacía a mano y lo que lo reemplaza.
- */
-export const INCLUYE: {
-  titulo: string
-  antes: string
-  detalle: string
-  pantalla: ClaveDePantalla
-}[] = [
-  {
-    titulo: "Captura guiada",
-    antes: "Mirar la muestra a ojo",
-    detalle:
-      "Ya no se estima a ojo: se extiende la muestra en la bandeja y la app guía las 2 o 3 fotos, con el marco y la escala.",
-    pantalla: "captura",
-  },
-  {
-    titulo: "Conteo por clase",
-    antes: "Contar granos a mano",
-    detalle:
-      "Ya no se cuenta a mano: cada grano se separa y se clasifica en sano, quebrado, dañado, verde o impureza, en el mismo teléfono y sin internet.",
-    pantalla: "clasificacion",
-  },
-  {
-    titulo: "Descuento",
-    antes: "Sacar el descuento",
-    detalle:
-      "Ya no depende de quién recibe: el descuento sale de la tabla de tu acopio, con el mismo criterio en todos los turnos.",
-    pantalla: "descuento",
-  },
-  {
-    titulo: "Boleta con QR",
-    antes: "Llenar la boleta de papel",
-    detalle:
-      "Ya no queda solo un número anotado: el productor recibe una boleta con la foto y el detalle, y la abre con el QR sin instalar nada.",
-    pantalla: "boleta",
-  },
-  {
-    titulo: "Panel del acopio",
-    antes: "Pasar todo a la planilla",
-    detalle:
-      "Ya no se pasa nada a la planilla: las recepciones del día llegan al panel, por proveedor y por recibidor.",
-    pantalla: "panel",
-  },
-  {
-    titulo: "Respaldo",
-    antes: "Discutir en la fila",
-    detalle:
-      "Ya no se discute de memoria: cada descuento queda con foto, conteo, fecha y hora. Ante un reclamo, se muestra.",
-    pantalla: "respaldo",
-  },
+/** Lo que incluye: la pantalla de cada función, en el orden de `textos.ts` (`incluye.cosas`). */
+export const INCLUYE: ClaveDePantalla[] = [
+  "captura",
+  "clasificacion",
+  "descuento",
+  "boleta",
+  "panel",
+  "respaldo",
 ]
 
-/** Los tres pasos de la demostración, en la franja oscura. */
-export const PASOS: { titulo: string; detalle: string; pantalla: ClaveDePantalla }[] = [
-  {
-    titulo: "La foto",
-    detalle: "La muestra, extendida en la bandeja.",
-    pantalla: "captura",
-  },
-  {
-    titulo: "El conteo",
-    detalle: "Cada grano marcado por su clase.",
-    pantalla: "clasificacion",
-  },
-  {
-    titulo: "La boleta",
-    detalle: "Con la foto, el descuento y su QR.",
-    pantalla: "boleta",
-  },
-]
-
-export const PREGUNTAS = [
-  {
-    p: "¿Reemplaza al laboratorio?",
-    r: "No. GranoScan reemplaza la inspección visual de la muestra, no el calado ni la medición de humedad. No es un instrumento certificado: le da a tu recepción un mismo criterio y un respaldo con foto.",
-  },
-  {
-    p: "¿Necesita internet en la playa de recepción?",
-    r: "No. El análisis corre en el mismo teléfono, también en modo avión. Las recepciones se envían al panel cuando vuelve la señal.",
-  },
-  {
-    p: "¿Hay que instalar algo?",
-    r: "No hace falta una tienda de aplicaciones. GranoScan se abre desde un enlace y se instala desde el navegador del celular.",
-  },
-  {
-    p: "¿Qué granos clasifica?",
-    r: "Por ahora, soya, en cinco clases: sano, quebrado, dañado, verde e impureza. Maíz, sorgo y girasol vienen después.",
-  },
-  {
-    p: "¿Usa la tabla de descuentos de mi acopio?",
-    r: "Sí. Cada acopio carga su propia tabla, y el descuento sale de ahí. Así todos tus recibidores aplican el mismo criterio.",
-  },
-  {
-    p: "¿El productor necesita una cuenta?",
-    r: "No. Recibe la boleta con un QR y la abre con su celular para ver la foto, el conteo y el descuento.",
-  },
-]
+/** Los tres pasos de la demostración, en el orden de `textos.ts` (`demo.pasos`). */
+export const PASOS: ClaveDePantalla[] = ["captura", "clasificacion", "boleta"]

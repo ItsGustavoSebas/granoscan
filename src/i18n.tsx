@@ -5,7 +5,7 @@
 // hay que revisarlos antes de usarlos con productores. Los términos técnicos
 // sin equivalente claro (boleta, placa, descuento, PDF) quedan como préstamo.
 // Lo que falte en un idioma se muestra en español.
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Languages } from 'lucide-react';
 import { Selector } from './selector';
 
@@ -572,6 +572,10 @@ const Contexto = createContext<{ idioma: Idioma; cambiar: (i: Idioma) => void; t
 
 export function ProveedorIdioma({ children }: { children: ReactNode }) {
   const [idioma, setIdioma] = useState<Idioma>(idiomaInicial);
+  // La página dice en qué idioma está desde que carga (lectores de pantalla, traductores).
+  useEffect(() => {
+    document.documentElement.lang = idioma;
+  }, [idioma]);
   const valor = useMemo(() => {
     const t: Traducir = (clave, valores) => {
       let texto = TEXTOS[idioma][clave] ?? es[clave] ?? clave;
@@ -596,12 +600,13 @@ export const useIdioma = () => useContext(Contexto);
 
 // El idioma, en la barra: cerrado es la sigla con el ícono; abierto, cada idioma con su
 // sigla y su nombre en ese idioma. Los borradores lo dicen.
-export function SelectorIdioma() {
+// Con `compacto`, en el celular angosto queda solo el ícono (la barra de la landing).
+export function SelectorIdioma({ compacto = false, className = '' }: { compacto?: boolean; className?: string } = {}) {
   const { idioma, cambiar, t } = useIdioma();
   return (
     <Selector
       id="idioma"
-      className="idioma"
+      className={`idioma${compacto ? ' compacto' : ''}${className ? ' ' + className : ''}`}
       etiqueta={t('idioma')}
       valor={idioma}
       alCambiar={cambiar}

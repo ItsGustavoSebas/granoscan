@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils"
 import { LogoVivo } from "@/components/marca/logo-vivo"
 import { ANCLAS, ENLACE_PROBAR } from "@/components/portada/datos"
 import estilos from "@/components/portada/portada.module.css"
+import { useTextosPortada } from "@/components/portada/textos"
+import { SelectorIdioma } from "@/i18n"
 
 /**
  * La barra fija: el logo, las anclas desde `lg` y la acción principal, que
@@ -16,6 +18,7 @@ export function Cabecera({
   /** Con sesión iniciada: el botón del menú lateral, a la izquierda del logo. */
   alAbrirMenu?: () => void
 } = {}) {
+  const T = useTextosPortada()
   const [bajo, setBajo] = useState(false)
   // El Frambu del logo aparece cuando el grande de la entrada sale de la vista
   // por arriba: nunca hay dos a la vez.
@@ -72,19 +75,19 @@ export function Cabecera({
           : "border-transparent"
       )}
     >
-      <div className="mx-auto flex h-[72px] max-w-[1280px] items-center gap-2.5 px-4 sm:gap-8 sm:px-6 lg:px-10">
+      <div className="mx-auto flex h-[72px] max-w-[1280px] items-center gap-2 px-3 sm:gap-8 sm:px-6 lg:px-10">
         {alAbrirMenu && (
           <button
             type="button"
             className="menu-boton"
             onClick={alAbrirMenu}
-            aria-label="Menú"
+            aria-label={T.menu}
             aria-controls="menu-lateral"
           >
             <Menu size={24} strokeWidth={2} aria-hidden="true" />
           </button>
         )}
-        <a href="#" className="text-[1.4rem]" aria-label="GranoScan, inicio">
+        <a href="#" className="text-[1.2rem] sm:text-[1.4rem]" aria-label="GranoScan, inicio">
           <LogoVivo conFrambu={conFrambu && hayLugar} />
         </a>
         <nav className="ml-6 hidden items-center gap-7 text-[15px] text-[var(--tinta)]/75 lg:flex">
@@ -94,20 +97,21 @@ export function Cabecera({
               href={ancla.href}
               className="transition-colors hover:text-[var(--tinta)]"
             >
-              {ancla.texto}
+              {T.anclas[ancla.clave]}
             </a>
           ))}
         </nav>
+        {/* El idioma, el mismo de la app: en el celular, solo el ícono. */}
+        <SelectorIdioma compacto className="ml-auto" />
         <a
           href={ENLACE_PROBAR}
           className={cn(
             estilos.boton,
-            "ml-auto min-h-11 px-4 text-sm whitespace-nowrap sm:px-5"
+            "min-h-11 px-4 text-sm whitespace-nowrap sm:px-5"
           )}
         >
-          <span>
-            Pedir <span className="hidden sm:inline">una </span>demo
-          </span>
+          <span className="sm:hidden">{T.pedirDemoCorto}</span>
+          <span className="hidden sm:inline">{T.pedirDemo}</span>
         </a>
       </div>
     </header>
