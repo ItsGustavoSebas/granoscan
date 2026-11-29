@@ -340,6 +340,12 @@
     .asistente-mic.oyendo, .ondas i { animation: none; }
     .ondas i { height: 12px; }
   }
+  /* Ajustes tras verlo publicado */
+  h2 { display: block; }
+  h2 .chip { vertical-align: middle; margin-left: 6px; }
+  .grafico { max-width: 440px; margin-inline: auto; }
+  .inicio .rejilla { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 20px; align-items: start; }
+
 }
 
 @keyframes onda { 0%, 100% { height: 5px; } 50% { height: 18px; } }
