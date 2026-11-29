@@ -54,7 +54,7 @@ Teléfono del recibidor (app web instalable)
 | Clasificar cada grano | **Sí: una red neuronal propia, en el teléfono** | Los defectos reales son manchas, grietas y piel pelada: no cambian el color promedio del grano, y las reglas no los ven. La red se entrenó con granos reales y corre sin internet, sin costo y da siempre el mismo resultado para la misma foto |
 | Reconocer la impureza | No (regla de forma) | El conjunto de entrenamiento no trae impurezas; se reconoce lo muy alargado |
 | Revisar los granos dudosos | Sí, a pedido (modelo de visión en la nube) | Donde la red duda, otro modelo mira solo esos recortes. La persona decide si pedirlo y puede corregir |
-| Órdenes cortas de voz («foto», «confirmar») | No | Palabras clave: al instante y sin internet |
+| Órdenes cortas de voz («foto», «confirmar») | No | Palabras clave: se resuelven en el teléfono, al instante. (Convertir la voz en texto lo hace el navegador y necesita internet; escribiendo la orden funciona sin conexión) |
 | Frase con los datos del camión | No (reglas) | Se entiende en el teléfono; ver la comparación en `/#/evaluacion` |
 | Frases libres y preguntas («¿qué productor viene peor?») | Sí | No se pueden prever con reglas. El modelo elige entre acciones permitidas y contesta con las cifras en pantalla |
 | Descuento, rechazo, monto | No | Es aritmética con la tabla del acopio: tiene que ser auditable |

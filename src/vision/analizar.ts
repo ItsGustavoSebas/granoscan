@@ -14,6 +14,7 @@ export const VERSION_MODELO = 'reglas-0.1';
 // Umbrales. Se ajustan con fotos de granos reales.
 export const AJUSTES = {
   ladoMax: 1400, // la foto se reduce a este lado máximo antes de analizar: cada grano queda de unos 45 píxeles
+  defectoCreible: 0.5, // si un método marca con defecto a más de esta fracción de la muestra, no se le cree en esa foto
   pisoSano: 0.25, // probabilidad mínima de «sano» para dar un grano por sano (en la prueba: 89 % de aciertos)
   modeloFirme: 0.6, // por debajo de esta seguridad del clasificador, el grano queda como dudoso (en la prueba, sobre 0,6 acierta el 91 %)
   avisoMuchosDefectos: 0.6, // si más de esta fracción sale con defecto, se avisa: puede ser la luz y no el grano
@@ -166,6 +167,12 @@ export function analizarPixeles(data: ArrayLike<number>, w: number, h: number, m
   const candidatos = comps.filter((c) => c.area >= minimoAbs && !c.borde);
   const areaMed = mediana(candidatos.map((c) => c.area));
   let validos = candidatos.filter((c) => c.area >= areaMed * A.ruido && c.area < areaMed * 40);
+  // La marca de escala impresa (cuadros blancos y negros) no es grano ni impureza: se descarta lo que
+  // no tiene color y es casi blanco o casi negro.
+  validos = validos.filter((c) => {
+    const [, sat, brillo] = hsv(c.sr / c.area, c.sg / c.area, c.sb / c.area);
+    return !(sat < 0.08 && (brillo > 0.8 || brillo < 0.22));
+  });
   // También entran los que tocan el borde si tienen tamaño de grano (no el borde de la mesa).
   for (const c of comps) {
     if (c.borde && c.area >= areaMed * 0.4 && c.area < areaMed * 3) validos.push(c);
@@ -310,34 +317,39 @@ export function analizarPixeles(data: ArrayLike<number>, w: number, h: number, m
   }
 
   // Segunda pasada: la decisión final de cada grano.
-  // Con clasificador, decide él: se entrenó con granos reales y mira el grano por dentro (manchas,
-  // grietas, piel pelada). Las reglas quedan para lo que él no conoce: la impureza, que se reconoce
-  // por la forma, y para cuando no hay clasificador.
-  let conDefecto = 0;
-  for (const j of juicios) {
+  // El clasificador se entrenó con granos reales y mira el grano por dentro (manchas, grietas, piel
+  // pelada). Las reglas miran el color y la forma del grano entero. Ninguno sirve en todas las fotos:
+  // el clasificador falla si la luz o la cámara se alejan mucho de lo que vio al entrenar; las reglas
+  // fallan con granos pálidos. Se calcula lo que diría cada uno y se usa el que da un resultado creíble.
+  const segunModelo = juicios.map((j) => {
     const { c, k, p } = j;
-    let { clase, confianza } = j;
-    if (p) {
-      const ancho = c.x1 - c.x0 + 1;
-      const alto = c.y1 - c.y0 + 1;
-      const alargado = Math.max(ancho, alto) / Math.max(1, Math.min(ancho, alto));
-      const mejor = p.indexOf(Math.max(...p));
-      if (k === 1 && alargado > A.impurezaAlargado) {
-        clase = 'impureza';
-        confianza = 0.8;
-      } else {
-        // En una muestra real casi todos los granos son sanos: a «sano» se le pide menos seguridad.
-        // Si no llega a ese piso, gana el defecto más probable.
-        let elegido = mejor;
-        if (p[0] >= A.pisoSano) elegido = 0;
-        else if (mejor === 0) elegido = 1 + p.slice(1).indexOf(Math.max(...p.slice(1)));
-        clase = modelo!.clases[elegido] as Clase;
-        confianza = p[elegido];
-        // Si duda, que lo mire una persona.
-        if (p[elegido] < A.modeloFirme) confianza = Math.min(confianza, 0.55);
-      }
-      if (clase !== 'sano') conDefecto += k;
-    }
+    if (!p) return { clase: j.clase, confianza: j.confianza };
+    const ancho = c.x1 - c.x0 + 1;
+    const alto = c.y1 - c.y0 + 1;
+    const alargado = Math.max(ancho, alto) / Math.max(1, Math.min(ancho, alto));
+    if (k === 1 && alargado > A.impurezaAlargado) return { clase: 'impureza' as Clase, confianza: 0.8 };
+    // En una muestra real casi todos los granos son sanos: a «sano» se le pide menos seguridad.
+    // Si no llega a ese piso, gana el defecto más probable.
+    const mejor = p.indexOf(Math.max(...p));
+    let elegido = mejor;
+    if (p[0] >= (modelo!.pisoSano ?? A.pisoSano)) elegido = 0;
+    else if (mejor === 0) elegido = 1 + p.slice(1).indexOf(Math.max(...p.slice(1)));
+    let confianza = p[elegido];
+    if (p[elegido] < A.modeloFirme) confianza = Math.min(confianza, 0.55); // si duda, que lo mire una persona
+    return { clase: modelo!.clases[elegido] as Clase, confianza };
+  });
+  const granosDe = (lista: { clase: Clase }[]) => lista.reduce((a, x, i) => a + (x.clase !== 'sano' ? juicios[i].k : 0), 0);
+  const todos = juicios.reduce((a, j) => a + j.k, 0) || 1;
+  const hayModelo = juicios.some((j) => j.p);
+  const defectoModelo = granosDe(segunModelo) / todos;
+  const defectoReglas = granosDe(juicios) / todos;
+  // Más de la mitad de la muestra con defecto no es creíble: casi siempre es el método, no el grano.
+  const usarModelo = hayModelo && (defectoModelo <= A.defectoCreible || defectoReglas > A.defectoCreible);
+  let conDefecto = 0;
+  for (let i = 0; i < juicios.length; i++) {
+    const { c, k } = juicios[i];
+    let { clase, confianza } = usarModelo ? segunModelo[i] : juicios[i];
+    if (clase !== 'sano') conDefecto += k;
     if (k > 1) confianza = Math.min(confianza, 0.6);
     if (c.partido) confianza = Math.min(confianza, 0.8);
     if (confianza < 0.7) dudosos += k;
@@ -377,9 +389,10 @@ export function analizarPixeles(data: ArrayLike<number>, w: number, h: number, m
   if (validos.length > 0 && pegados / validos.length > A.avisoAmontonados) avisos.push('amontonados');
   if (total > 0 && total < A.avisoPocos) avisos.push('pocos');
 
-  const usoModelo = juicios.some((j) => j.p);
-  if (usoModelo && total > 0 && conDefecto / total > A.avisoMuchosDefectos) avisos.push('muchos_defectos');
-  const versionModelo = usoModelo ? modelo!.version : VERSION_MODELO;
+  if (total > 0 && conDefecto / total > A.avisoMuchosDefectos) avisos.push('muchos_defectos');
+  // Si había clasificador pero su resultado no era creíble, se avisa que esta foto se resolvió con las reglas.
+  if (hayModelo && !usarModelo) avisos.push('sin_clasificador');
+  const versionModelo = usarModelo ? modelo!.version : VERSION_MODELO;
   return { ancho: w, alto: h, granos, conteo, porcentajes, total, dudosos, versionModelo, avisos };
 }
 

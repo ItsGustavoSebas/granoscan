@@ -36,12 +36,17 @@ W, H, D = 1400, 980, 46  # la app analiza a 1.400 píxeles de ancho; cada grano 
 MEZCLA = [("intacto", 62), ("quebrado", 10), ("piel_danada", 7), ("manchado", 7), ("inmaduro", 10)]
 if parte != "prueba":
     MEZCLA = [("intacto", 24), ("quebrado", 24), ("piel_danada", 12), ("manchado", 12), ("inmaduro", 24)]
-prefijo = "bandeja-real" if parte == "prueba" else "bandeja-entreno"
+prefijo = ("bandeja-variada" if os.environ.get("VARIAR") else "bandeja-real") if parte == "prueba" else "bandeja-entreno"
 for n in range(cuantas):
     random.seed((100 if parte == "prueba" else 5000) + n)
     # cada bandeja, con su luz, su azul y su tamaño de grano: como fotos tomadas en momentos distintos
     D = random.choice([40, 44, 46, 50, 56]) if parte != "prueba" else 46
     azul = (38 + random.randint(-14, 14), 92 + random.randint(-18, 18), 196 + random.randint(-30, 20)) if parte != "prueba" else (38, 92, 196)
+    # cómo «revela» la cámara esta bandeja: contraste, calidez y saturación
+    gama = random.uniform(0.75, 1.45)
+    calidez = random.uniform(0, 1)
+    TINTE = (1.0, 0.9, random.uniform(0.5, 0.75))
+    saturacion = random.uniform(0.8, 2.6)
     img = Image.new("RGB", (W, H), (150, 140, 125))
     ImageDraw.Draw(img).rounded_rectangle((36, 36, W - 36, H - 36), 36, fill=azul)
     lista = [(c, f) for c, cant in MEZCLA for f in random.sample(por_carpeta[c], cant)]
@@ -57,6 +62,15 @@ for n in range(cuantas):
         yy, xx = np.mgrid[0:g.height, 0:g.width]
         circ = (xx - g.width / 2) ** 2 + (yy - g.height / 2) ** 2 < (g.width * 0.47) ** 2
         masc = Image.fromarray(((a > 45) & circ).astype(np.uint8) * 255).filter(ImageFilter.GaussianBlur(2))
+        if parte != "prueba" or os.environ.get("VARIAR"):
+            # Las fotos del conjunto son de laboratorio: grano pálido, luz dura. Un teléfono al aire libre
+            # da un grano más amarillo, más saturado y con otro contraste. Se simula por bandeja.
+            arr = np.asarray(g).astype(np.float32) / 255
+            arr = arr ** gama                                   # contraste
+            arr = arr * (1 - calidez * (1 - np.array(TINTE, dtype=np.float32)))  # tinte cálido
+            gris = arr.mean(axis=2, keepdims=True)
+            arr = gris + (arr - gris) * saturacion              # saturación
+            g = Image.fromarray((np.clip(arr, 0, 1) * 255).astype(np.uint8))
         d = int(D * random.uniform(0.92, 1.08))
         g = g.resize((d, d), Image.LANCZOS).rotate(random.uniform(0, 360), resample=Image.BICUBIC)
         masc = masc.resize((d, d), Image.LANCZOS).rotate(0)

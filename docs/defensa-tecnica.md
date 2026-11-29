@@ -52,7 +52,7 @@ La impureza no la decide la red (no había ejemplos para entrenarla): se reconoc
 
 **¿Cómo decide qué hacer con lo que se dijo?** (`src/asistente.tsx`, función `procesar`) En tres pasos:
 
-1. Reglas de la pantalla actual: palabras clave, sin internet.
+1. Reglas de la pantalla actual: palabras clave, resueltas en el teléfono.
 2. Si es una frase con los datos del camión, se entiende en el teléfono (`datosEnFrase` en `src/voz.ts`).
 3. Si no, se pregunta a la IA; y si no hay IA, la pantalla resuelve como pueda.
 
@@ -76,7 +76,7 @@ La impureza no la decide la red (no había ejemplos para entrenarla): se reconoc
 
 **¿Por qué Supabase?** Da base, archivos, cuentas, tiempo real y funciones sin montar un servidor.
 
-**¿Qué funciona sin internet?** El análisis de la foto, las órdenes cortas de voz y la frase con los datos. Guardar la recepción y la IA necesitan conexión.
+**¿Qué funciona sin internet?** El análisis de la foto completo: separar, contar y clasificar con la red. También interpretar una orden o la frase con los datos, si se escribe. **Necesitan conexión:** convertir la voz en texto (lo hace el navegador), guardar la recepción y la IA en la nube. Y la app tiene que haberse abierto con señal: todavía no se instala para abrir sin conexión.
 
 ## Lo que hay que decir con honestidad
 

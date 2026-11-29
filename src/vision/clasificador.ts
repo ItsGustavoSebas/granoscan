@@ -12,6 +12,7 @@ export interface Modelo {
   desvio: Float32Array;
   conv: Capa[];
   densas: Capa[];
+  pisoSano: number | null; // el umbral que se eligió al entrenar para dar un grano por sano
   evaluacion?: unknown;
 }
 
@@ -33,6 +34,7 @@ export function leerModelo(json: any): Modelo {
     desvio: deBase64(json.desvio),
     conv: json.conv.map(capa),
     densas: json.densas.map(capa),
+    pisoSano: typeof json.piso_sano === 'number' ? json.piso_sano : null,
     evaluacion: json.evaluacion,
   };
 }

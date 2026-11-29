@@ -44,7 +44,7 @@ export interface Resultado {
   avisos: Aviso[];
 }
 
-export type Aviso = 'oscura' | 'encuadre' | 'amontonados' | 'pocos' | 'muchos_defectos';
+export type Aviso = 'oscura' | 'encuadre' | 'amontonados' | 'pocos' | 'muchos_defectos' | 'sin_clasificador';
 
 export interface Regla {
   factor: 'quebrado' | 'danado' | 'verde' | 'impureza' | 'humedad';
