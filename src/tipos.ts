@@ -12,7 +12,7 @@ export const NOMBRE: Record<Clase, string> = {
 
 // Colores de las clases: iguales en la foto, las barras y el panel.
 export const COLOR: Record<Clase, string> = {
-  sano: '#1d4ed8',
+  sano: '#dcb873',
   quebrado: '#ffb020',
   danado: '#ff4d4d',
   verde: '#b6e04a',

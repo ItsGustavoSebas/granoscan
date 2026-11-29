@@ -7,4 +7,21 @@ dist/
 .env.*
 !.env.example
 .DS_Store
+
+# binarios de skills de terceros: son por plataforma y pesan ~15 MB cada uno.
+# Cada persona los baja con `npx impeccable install`.
+**/skills/*/scripts/bin/
+
+# capturas de Playwright de cada sesión de revisión
+/.playwright-mcp
+
+# impeccable: los contratos de dirección (surfaces/) sí se versionan. El resto es estado de sesión.
+/.impeccable/questions
+/.impeccable/hook.cache.json
+/.impeccable/mocks
+/.impeccable/review
+/.impeccable/build
+/.impeccable/config.local.json
+
+# pruebas del análisis: imágenes generadas
 pruebas/tmp/

@@ -23,12 +23,74 @@ El cliente y el usuario es la empresa que recibe el grano (acopio, industria ace
 
 ## Reglas del proyecto
 
-- El conteo y la separación de granos van siempre en el teléfono con OpenCV.js. La clasificación va por reglas de color y forma (plan A); una API de visión solo como plan B, detrás de una función de Supabase y nunca con la clave en la app. Ver `docs/plan.md`.
+- El conteo y la separación de granos van siempre en el teléfono, con código propio (`src/vision/analizar.ts`), sin OpenCV ni modelos. La clasificación va por reglas de color y forma (plan A); una API de visión solo como plan B, detrás de una función de Supabase y nunca con la clave en la app. Ver `docs/plan.md`.
 - App móvil o web propia. No un bot de WhatsApp.
 - No inventar cifras ni empresas. Lo que no esté comprobado se marca como supuesto o «NO VERIFICADO».
 - La app reemplaza la inspección visual, no el calado ni la medición de humedad.
 - Un solo trabajo pesado a la vez en esta máquina (renders, entrenamientos, builds).
 - No subir nada a ningún servicio sin que se pida en ese momento.
+
+## Diseño
+
+**El sistema visual es el de Venduo, heredado tal cual** —papel, tinta, un solo color de
+señal (la frambuesa), resaltador, Archivo, Geist y Kalam, y Frambu como mascota— y
+adaptado a la recepción de grano. La paleta de `docs/paletas.html` quedó descartada por
+esta decisión; de ella solo siguen los colores de las clases del grano.
+
+| Archivo                            | Qué es                                                        |
+| ---------------------------------- | ------------------------------------------------------------- |
+| `DESIGN.md`                        | **La fuente del mundo visual.** Leerlo antes de diseñar       |
+| `PRODUCT.md`                       | Usuarios, propósito y principios, para `impeccable`           |
+| `.agents/rules/ui-styling.md`      | Lo que no se negocia y **cómo se arma una pantalla nueva**    |
+| `.agents/rules/marca.md`           | Frambu y el logo                                              |
+| `.impeccable/surfaces/landing.md`  | El contrato de dirección de la landing                        |
+| `docs/frambu/`                     | Cómo se usa Frambu vivo y sus prototipos                      |
+
+Para generar una vista desde un prompt: leer `DESIGN.md` y `ui-styling.md`, elegir el
+registro, reusar las piezas que ya existen, bocetar a 375 px, construir y mirarla a 375 y
+1280 px. Para una pantalla grande, el agente `disenador` primero.
+
+### Reglas
+
+@.agents/rules/ui-styling.md
+@.agents/rules/marca.md
+
+### Skills de diseño
+
+En `.claude/skills/`. Las propias (`pantalla-por-filas`) se editan en `.agents/skills/` y
+se copian con `npm run sync:agents`. Las de terceros no se editan; sus binarios no se
+versionan: quien clone corre `npx impeccable install`.
+
+| Skill                      | Para qué                                                | Origen               |
+| -------------------------- | ------------------------------------------------------- | -------------------- |
+| `impeccable`               | Diseñar, criticar, auditar y pulir                      | pbakaus/impeccable   |
+| `design-taste-frontend-v1` | Jerarquía, espaciado y tipografía de una pantalla nueva | leonxlnx/taste-skill |
+| `animate`                  | Construir una animación                                 | emilkowalski/skills  |
+| `review-animations`        | Criticar una animación existente                        | emilkowalski/skills  |
+| `ask-sonner`               | Avisos con Sonner                                       | emilkowalski/skills  |
+| `pantalla-por-filas`       | Crear o editar algo en el celular                       | propia               |
+
+Agentes en `.claude/agents/`: `disenador` (boceta sin código) y los cuatro de
+`impeccable` (`impeccable-documenter`, `-finish-reviewer`, `-asset-producer`,
+`-manual-edit-applier`).
+
+## Código
+
+Vite, React 19, TypeScript y Tailwind v4 (`PRD.md` §9). Alias `@/` → `src/`.
+
+| Comando              | Qué hace                                  |
+| -------------------- | ----------------------------------------- |
+| `npm run dev`        | Servidor de desarrollo                    |
+| `npm run typecheck`  | Tipos                                     |
+| `npm run build`      | Tipos y build de producción en `dist/`    |
+| `npm run sync:agents`| Copia las skills propias a `.claude/`     |
+
+- Rutas (`src/main.tsx`): la landing es la portada; la app vive en `#/app` (recepción), `#/historial`, `#/panel`, `#/descuentos` y `#/b/<código>` (boleta pública). Sus pantallas están en `src/*.tsx`, el análisis en `src/vision/` y sus estilos en `src/estilos.css`, todos dentro de `.gs` y con los tokens de `globals.css`.
+- `src/styles/globals.css`: los tokens y las fuentes. `src/components/portada/`: la
+  landing. `src/components/marca/`: Frambu y el logo.
+- Los textos de la landing están en `src/components/portada/datos.ts`. Faltan el contacto
+  del cierre (`CONTACTO`) y el video renderizado (`VIDEO`).
+- Las capturas de Playwright van a `.playwright-mcp/`, que está ignorada.
 
 ## Origen
 

@@ -8,7 +8,9 @@ import Panel from './Panel';
 import Historial from './Historial';
 import Descuentos from './Descuentos';
 import BoletaPublica from './BoletaPublica';
+import '@/styles/globals.css';
 import './estilos.css';
+import { Portada } from '@/components/portada/portada';
 
 function useRuta() {
   const [ruta, setRuta] = useState(location.hash.replace(/^#/, '') || '/');
@@ -91,6 +93,10 @@ function App() {
       });
   }, [sesion]);
 
+  // La landing es la portada. La app vive en las rutas que empiezan con "#/":
+  // #/app, #/historial, #/panel, #/descuentos y #/b/<código>. Cualquier otro hash es un ancla de la landing.
+  if (!ruta.startsWith('/') || ruta === '/') return <Portada />;
+
   const publica = ruta.startsWith('/b/');
   let contenido: React.ReactNode;
   if (publica) contenido = <BoletaPublica codigo={ruta.slice(3)} />;
@@ -112,15 +118,15 @@ function App() {
   else contenido = <Recibidor perfil={perfil} />;
 
   return (
-    <>
+    <div className="gs">
       <header className="cabecera">
-        <a className="marca" href="#/">
+        <a className="marca" href={publica ? '#/' : '#/app'}>
           <span className="logo" />
           GranoScan
         </a>
         {!publica && perfil && (
           <nav>
-            <a href="#/" className={ruta === '/' ? 'activo' : ''}>
+            <a href="#/app" className={ruta === '/app' ? 'activo' : ''}>
               Recepción
             </a>
             <a href="#/historial" className={ruta === '/historial' ? 'activo' : ''}>
@@ -143,7 +149,7 @@ function App() {
         )}
       </header>
       <main>{contenido}</main>
-    </>
+    </div>
   );
 }
 
