@@ -314,6 +314,31 @@ export const EXPRESIONES_DE_FRAMBU = {
       ojo: { dx: 1.2 * Math.cos(t * 3) },
     }),
   },
+  lupa: {
+    nombre: "Lupa",
+    uso: "Revisa la muestra: recorre la foto con la lupa mientras corre el análisis.",
+    // Mira hacia abajo y a su derecha, donde tiene la lupa.
+    ojos: () => pildora(91, 106, 13, 22) + pildora(115, 106, 13, 22),
+    fuera: (tinta) =>
+      `<g>` +
+      // El mango, de la mano invisible al aro.
+      `<path d="M147 168 L131 186" stroke="${tinta}" stroke-width="9" stroke-linecap="round"/>` +
+      // El vidrio: apenas tiñe lo que tiene detrás, con un brillo.
+      `<circle cx="160" cy="152" r="22" fill="${C.hoja}" fill-opacity=".28" stroke="${tinta}" stroke-width="6"/>` +
+      `<path d="M148 146 A13 13 0 0 1 158 137" fill="none" stroke="${C.hoja}" stroke-width="3.5" stroke-linecap="round" opacity=".9"/>` +
+      `</g>`,
+    pose: { ...QUIETA, giro: 4 },
+    inicio: 380,
+    final: 420,
+    dura: 3200,
+    resorte: [0.08, 0.78],
+    // Va concentrado: se mece apenas y los ojos siguen a la lupa.
+    bucle: (s, t) => ({
+      giro: 2.2 * onda(t, 2.4),
+      ty: -1.4 * Math.abs(onda(t, 4.8)),
+      ojo: { dx: 2.4 * onda(t, 2.4), dy: 0.8 * Math.abs(onda(t, 2.4)) },
+    }),
+  },
   boop: {
     nombre: "Boop",
     uso: "Al tocarlo.",
