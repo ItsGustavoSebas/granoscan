@@ -55,6 +55,16 @@ export function datosEnFrase(crudo: string): { productor?: string; placa?: strin
   return d;
 }
 
+// ¿Lo que se oyó es el propio asistente? Pasa cuando el micrófono capta el parlante.
+// Se considera eco si casi todas las palabras oídas (85 % o más) están en lo que el asistente acaba de decir.
+export function esEco(oido: string, dicho: string): boolean {
+  const a = normalizar(oido).split(' ').filter((w) => w.length > 2);
+  if (a.length < 2) return false; // una palabra sola («foto», «confirmar») nunca se descarta por eco
+  const b = new Set(normalizar(dicho).split(' '));
+  const comunes = a.filter((w) => b.has(w)).length;
+  return comunes / a.length >= 0.85;
+}
+
 const MENSAJE_ERROR: Record<string, string> = {
   network: 'Sin internet no podemos escucharte. Escribe lo que necesitas o usa los botones.',
   'audio-capture': 'No encontramos el micrófono de este equipo.',
@@ -72,7 +82,9 @@ export function useVoz(activo: boolean, alOir: (texto: string) => void) {
   const activoRef = useRef(activo);
   const oir = useRef(alOir);
   const bloqueado = useRef(false);
-  const reloj = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reloj = useRef<ReturnType<typeof setInterval> | null>(null);
+  const ultimoDicho = useRef('');
+  const terminoDeHablar = useRef(0);
   activoRef.current = activo;
   oir.current = alOir;
 
@@ -105,6 +117,10 @@ export function useVoz(activo: boolean, alOir: (texto: string) => void) {
       const ultimo = e.results[e.results.length - 1];
       const texto = String(ultimo?.[0]?.transcript ?? '').trim();
       if (!texto) return;
+      // Mientras el asistente habla, lo que entra por el micrófono es su propia voz.
+      if (hablando.current) return;
+      // Y justo después puede llegar la cola de lo que dijo: si se parece, se descarta.
+      if (Date.now() - terminoDeHablar.current < 6000 && esEco(texto, ultimoDicho.current)) return;
       setOido(texto);
       // Mientras la persona habla llegan resultados parciales; solo se actúa con el final.
       if (ultimo.isFinal !== false) oir.current(texto);
@@ -123,8 +139,10 @@ export function useVoz(activo: boolean, alOir: (texto: string) => void) {
   const escuchar = useCallback(() => {
     if (!SOPORTA_ESCUCHA) return;
     bloqueado.current = false;
+    // Tocar el micrófono interrumpe al asistente: la persona quiere hablar ya.
     hablando.current = false;
-    if (reloj.current) clearTimeout(reloj.current);
+    terminoDeHablar.current = 0;
+    if (reloj.current) clearInterval(reloj.current);
     if ('speechSynthesis' in window) speechSynthesis.cancel();
     const r = preparar();
     try {
@@ -159,7 +177,7 @@ export function useVoz(activo: boolean, alOir: (texto: string) => void) {
           // Nada que detener.
         }
       }
-      if (reloj.current) clearTimeout(reloj.current);
+      if (reloj.current) clearInterval(reloj.current);
       if ('speechSynthesis' in window) speechSynthesis.cancel();
       hablando.current = false;
       setEscuchando(false);
@@ -185,19 +203,32 @@ export function useVoz(activo: boolean, alOir: (texto: string) => void) {
       } catch {
         // No estaba escuchando.
       }
+      ultimoDicho.current = texto;
       let terminado = false;
       const fin = () => {
         if (terminado) return;
         terminado = true;
-        if (reloj.current) clearTimeout(reloj.current);
-        hablando.current = false;
-        arrancar();
+        if (reloj.current) clearInterval(reloj.current);
+        terminoDeHablar.current = Date.now();
+        // Un respiro antes de abrir el micrófono: el parlante todavía suena un instante.
+        setTimeout(() => {
+          hablando.current = false;
+          arrancar();
+        }, 700);
       };
       u.onend = fin;
       u.onerror = fin;
-      // Algunos teléfonos nunca avisan que terminaron de hablar: pasado un tiempo prudente, se escucha igual.
-      if (reloj.current) clearTimeout(reloj.current);
-      reloj.current = setTimeout(fin, Math.min(20000, 1500 + texto.length * 85));
+      // Algunos teléfonos nunca avisan que terminaron de hablar. En vez de adivinar por el largo
+      // del texto, se le pregunta al navegador si sigue hablando; recién cuando calla, se escucha.
+      if (reloj.current) clearInterval(reloj.current);
+      const inicio = Date.now();
+      let callado = 0;
+      reloj.current = setInterval(() => {
+        const pasado = Date.now() - inicio;
+        if (pasado < 800) return; // todavía está arrancando
+        callado = speechSynthesis.speaking || speechSynthesis.pending ? 0 : callado + 1;
+        if (callado >= 2 || pasado > 60000) fin();
+      }, 300);
       speechSynthesis.speak(u);
     },
     [arrancar],
