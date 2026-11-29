@@ -9,6 +9,7 @@ import Historial from './Historial';
 import Descuentos from './Descuentos';
 import BoletaPublica from './BoletaPublica';
 import { AvisoBorrador, ProveedorIdioma, SelectorIdioma, useIdioma } from './i18n';
+import { ProveedorAsistente } from './asistente';
 import '@/styles/globals.css';
 import './estilos.css';
 import { Portada } from '@/components/portada/portada';
@@ -125,8 +126,12 @@ function App() {
   else if (ruta === '/descuentos') contenido = <Descuentos perfil={perfil} />;
   else contenido = <Recibidor perfil={perfil} />;
 
+  // El asistente de voz acompaña en todas las pantallas de la app, menos en la de entrada.
+  const conAsistente = publica || !!perfil || prueba;
+
   return (
-    <div className="gs">
+    <ProveedorAsistente visible={conAsistente}>
+    <div className={conAsistente ? 'gs con-asistente' : 'gs'}>
       <header className="cabecera">
         <a className="marca" href={publica ? '#/' : '#/app'}>
           <span className="logo" />
@@ -166,6 +171,7 @@ function App() {
         {contenido}
       </main>
     </div>
+    </ProveedorAsistente>
   );
 }
 

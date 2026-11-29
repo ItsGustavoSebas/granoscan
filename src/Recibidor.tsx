@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from './supabase';
 import { analizarImagen, resumir } from './vision/analizar';
+import { mosaicoDeGranos } from './vision/mosaico';
 import { calcularDescuento, num, REGLAS_EJEMPLO } from './descuento';
 import { CLASES, COLOR, type Clase, type Perfil, type Regla, type Resultado } from './tipos';
 import { useIdioma } from './i18n';
 import { Barras, Boleta, BotonPdf, CodigoQR, enlaceBoleta, FotoMarcada, Leyenda, type DatosBoleta } from './componentes';
 import { Camara, type ControlCamara } from './Camara';
-import { normalizar, numeroDicho, placaDicha, SOPORTA_ESCUCHA, useVoz } from './voz';
+import { numeroDicho, placaDicha } from './voz';
+import { useAsistente, usePantalla, type AccionAsistente } from './asistente';
+import { exportarBoletaPdf } from './componentes';
 
 type Paso = 'datos' | 'foto' | 'resultado' | 'boleta';
 const PASOS: Paso[] = ['datos', 'foto', 'resultado', 'boleta'];
@@ -63,9 +66,9 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
   const [error, setError] = useState('');
   const [guardada, setGuardada] = useState<{ numero: number; codigo: string } | null>(null);
   const [capturada, setCapturada] = useState(new Date().toISOString());
-  const [asistente, setAsistente] = useState(false);
   const [campo, setCampo] = useState(0);
   const [sinCamara, setSinCamara] = useState(false);
+  const [notaIA, setNotaIA] = useState('');
   const camara = useRef<ControlCamara>(null);
   const { t } = useIdioma();
 
@@ -122,65 +125,182 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
       : null;
 
   // ---- Asistente de voz -------------------------------------------------
-  // El manejador vive en una referencia para que siempre vea el estado más reciente.
-  const manejar = useRef<(texto: string) => void>(() => {});
-  const voz = useVoz(asistente, (texto) => manejar.current(texto));
-  const decir = voz.decir;
+  const { activo: asistente, decir } = useAsistente();
+
+  // Va a la primera pregunta sin responder; si no queda ninguna, pasa a la foto.
+  function seguirDatos(v: { placa: string; productor: string; peso: string; humedad: string }, desde = 0) {
+    const orden = [v.placa, v.productor, v.peso, v.humedad];
+    let n = -1;
+    for (let k = desde; k < CAMPOS.length; k++) if (!orden[k]) { n = k; break; }
+    if (n < 0) {
+      setCampo(0);
+      setPaso(tomas.length ? 'resultado' : 'foto');
+    } else if (n === campo && paso === 'datos') decir(PREGUNTA[CAMPOS[n]]);
+    else {
+      setCampo(n);
+      setPaso('datos');
+    }
+  }
 
   function siguienteCampo(desde: number) {
-    if (desde + 1 < CAMPOS.length) {
-      setCampo(desde + 1);
-    } else {
+    if (desde + 1 < CAMPOS.length) setCampo(desde + 1);
+    else {
       setCampo(0);
       setPaso(tomas.length ? 'resultado' : 'foto');
     }
   }
 
-  manejar.current = (crudo: string) => {
-    const x = normalizar(crudo);
-    const dice = (...palabras: string[]) => palabras.some((p) => new RegExp(`\\b${p}`).test(x));
-    if (dice('ayuda', 'que hago', 'no entiendo', 'como')) return decir(AYUDA[paso]);
-    if (dice('repet', 'otra vez', 'de nuevo')) return decir(voz.dicho || AYUDA[paso]);
-    if (dice('apagar', 'silencio', 'callate')) return setAsistente(false);
+  function tomarFoto() {
+    if (paso !== 'foto') {
+      setPaso('foto');
+      return false as const;
+    }
+    if (sinCamara) return 'Este teléfono no me deja usar la cámara desde aquí. Toque el botón tomar foto.';
+    camara.current?.capturar();
+    return false as const;
+  }
 
+  function textoResultado(r = resumen, d = descuento) {
+    if (!r || !d) return 'Todavía no hay un resultado. Primero tome la foto.';
+    const fuera = 100 - r.porcentajes.sano;
+    return (
+      `Conté ${r.total} granos. Fuera de calidad: ${num(fuera)} por ciento. ` +
+      (d.rechazo ? `Atención: la carga queda rechazada. ${d.rechazo.replace(/%/g, 'por ciento')}. ` : `El descuento es ${num(d.total)} por ciento. `) +
+      'Si está de acuerdo, diga: confirmar. Para tomar otra foto, diga: otra foto.'
+    );
+  }
+
+  // Lo que se puede pedir en cada paso. La IA elige entre estas acciones.
+  function acciones(): Record<string, AccionAsistente> {
+    const a: Record<string, AccionAsistente> = {
+      poner_datos: {
+        descripcion: 'Anotar datos del camión. args (todos opcionales, solo los que la persona dijo): {"placa": "1234-ABC", "productor": "nombre", "peso": "28,4" (toneladas), "humedad": "13,5" (porcentaje)}',
+        hacer: (x) => {
+          const v = {
+            placa: x.placa ? placaDicha(String(x.placa)) : placa,
+            productor: x.productor ? String(x.productor) : productor,
+            peso: x.peso != null ? (numeroDicho(String(x.peso)) ?? peso) : peso,
+            humedad: x.humedad != null ? (numeroDicho(String(x.humedad)) ?? humedad) : humedad,
+          };
+          setPlaca(v.placa);
+          setProductor(v.productor);
+          setPeso(v.peso);
+          setHumedad(v.humedad);
+          if (paso === 'datos') seguirDatos(v);
+          return paso === 'datos' ? false : 'Anotado.';
+        },
+      },
+      nueva_recepcion: { descripcion: 'Empezar una recepción nueva, borrando la actual. Sin args.', hacer: () => { nueva(); return false; } },
+    };
     if (paso === 'datos') {
-      const c = CAMPOS[campo];
-      if (dice('atras', 'anterior', 'volver')) return setCampo(Math.max(0, campo - 1));
-      if (dice('saltar', 'siguiente', 'no se', 'ninguno', 'omitir', 'no tengo', 'continuar')) return siguienteCampo(campo);
-      if (c === 'placa') setPlaca(placaDicha(crudo));
-      else if (c === 'productor') setProductor(crudo.charAt(0).toUpperCase() + crudo.slice(1));
-      else {
-        const n = numeroDicho(crudo);
-        if (!n) return decir('No entendí el número. Dígalo otra vez, o diga saltar.');
-        if (c === 'peso') setPeso(n);
-        else setHumedad(n);
-      }
-      return siguienteCampo(campo);
+      a.saltar_pregunta = { descripcion: 'Dejar vacío el dato que se está preguntando y pasar al siguiente. Sin args.', hacer: () => { siguienteCampo(campo); return false; } };
+      a.abrir_camara = { descripcion: 'Pasar a la foto de la muestra, abriendo la cámara. Sin args.', hacer: () => { setPaso('foto'); return false; } };
     }
     if (paso === 'foto') {
-      if (dice('foto', 'tomar', 'capturar', 'listo', 'ya', 'ahora')) {
-        if (sinCamara) return decir('Este teléfono no me deja usar la cámara desde aquí. Toque el botón tomar foto.');
-        return camara.current?.capturar();
-      }
-      if (dice('atras', 'volver')) return setPaso(tomas.length ? 'resultado' : 'datos');
-      return decir('Cuando la bandeja llene la pantalla, diga: foto.');
+      a.tomar_foto = { descripcion: 'Tomar la foto ahora. Sin args.', hacer: tomarFoto };
+      a.volver = { descripcion: 'Volver al paso anterior. Sin args.', hacer: () => { setPaso(tomas.length ? 'resultado' : 'datos'); return false; } };
     }
     if (paso === 'resultado') {
-      if (dice('confirm', 'guardar', 'de acuerdo', 'si', 'acepto')) return void confirmar();
-      if (dice('otra', 'agregar', 'mas fotos')) {
-        if (tomas.length >= MAX_FOTOS) return decir('Ya hay tres fotos, que es el máximo. Diga confirmar para guardar.');
-        return setPaso('foto');
-      }
-      if (dice('quitar', 'borrar', 'eliminar')) return quitarFoto();
-      if (dice('datos', 'editar')) return setPaso('datos');
-      if (dice('resultado', 'cuanto')) return decirResultado();
-      return decir('Diga confirmar para guardar, u otra foto para tomar una más.');
+      a.revisar_con_ia = { descripcion: 'Pedir a la IA que revise los granos dudosos de la foto. Sin args.', hacer: () => { void revisarConIA(); return false; } };
+      a.leer_resultado = { descripcion: 'Decir el resultado del análisis en voz alta. Sin args.', hacer: () => textoResultado() };
+      a.confirmar = { descripcion: 'Aceptar el resultado y guardar la recepción. Sin args.', hacer: () => { void confirmar(); return false; } };
+      a.otra_foto = { descripcion: 'Tomar otra foto de la misma muestra (máximo 3). Sin args.', hacer: () => (tomas.length >= MAX_FOTOS ? 'Ya hay tres fotos, que es el máximo.' : (setPaso('foto'), false)) };
+      a.quitar_foto = { descripcion: 'Quitar la foto que se está viendo. Sin args.', hacer: () => { quitarFoto(); return 'Quité la foto.'; } };
+      a.editar_datos = { descripcion: 'Volver a los datos del camión para corregirlos. Sin args.', hacer: () => { setPaso('datos'); return false; } };
     }
     if (paso === 'boleta') {
-      if (dice('nueva', 'otra', 'siguiente', 'empezar')) return nueva();
-      return decir(AYUDA.boleta);
+      a.descargar_pdf = {
+        descripcion: 'Descargar la boleta en PDF. Sin args.',
+        hacer: async () => {
+          if (!datosBoleta) return 'Todavía no hay boleta.';
+          const ok = await exportarBoletaPdf(datosBoleta, guardada?.codigo ?? null);
+          return ok ? 'Descargué la boleta en PDF.' : 'No pude generar el PDF. Intente con el botón.';
+        },
+      };
     }
-  };
+    return a;
+  }
+
+  usePantalla({
+    nombre: 'recepción',
+    estado: () => ({
+      paso,
+      pregunta_actual: paso === 'datos' ? CAMPOS[campo] : null,
+      datos: { placa, productor, peso, humedad },
+      fotos: tomas.length,
+      resultado: resumen ? { granos: resumen.total, porcentajes: resumen.porcentajes, dudosos: resumen.dudosos, descuento: descuento?.total, rechazo: descuento?.rechazo ?? null } : null,
+      boleta_guardada: guardada?.numero ?? null,
+      modo_prueba: !perfil,
+    }),
+    acciones,
+    ayuda: () => AYUDA[paso],
+    alActivar: () => {
+      if (paso === 'datos') {
+        setCampo(0);
+        decir('Hola. Soy el asistente de GranoScan y lo voy a guiar. ' + PREGUNTA.placa);
+      } else if (paso === 'foto') decir(AYUDA.foto);
+      else if (paso === 'resultado') decir(textoResultado());
+      else decir(AYUDA.boleta);
+    },
+    // Palabras clave: sin internet y al instante.
+    reglas: (x, crudo) => {
+      const dice = (...palabras: string[]) => palabras.some((w) => new RegExp(`\\b${w}`).test(x));
+      const corto = x.split(' ').length <= 3;
+      if (paso === 'datos') {
+        const c = CAMPOS[campo];
+        if (corto && dice('atras', 'anterior', 'volver')) return setCampo(Math.max(0, campo - 1)), true;
+        if (corto && dice('saltar', 'siguiente', 'no se', 'ninguno', 'omitir', 'no tengo', 'continuar')) return siguienteCampo(campo), true;
+        if (corto && dice('camara', 'foto')) return setPaso('foto'), true;
+        if (c === 'placa' && /^\d{3,4}-[A-Z]{3}$/.test(placaDicha(crudo))) return setPlaca(placaDicha(crudo)), siguienteCampo(campo), true;
+        if ((c === 'peso' || c === 'humedad') && corto && numeroDicho(crudo)) {
+          if (c === 'peso') setPeso(numeroDicho(crudo)!);
+          else setHumedad(numeroDicho(crudo)!);
+          return siguienteCampo(campo), true;
+        }
+        return false;
+      }
+      if (paso === 'foto') {
+        if (corto && dice('foto', 'tomar', 'capturar', 'listo', 'ya', 'ahora', 'dale')) {
+          const r = tomarFoto();
+          if (typeof r === 'string') decir(r);
+          return true;
+        }
+        if (corto && dice('atras', 'volver')) return setPaso(tomas.length ? 'resultado' : 'datos'), true;
+        return false;
+      }
+      if (paso === 'resultado') {
+        if (corto && dice('confirm', 'guardar', 'de acuerdo', 'si', 'acepto')) return void confirmar(), true;
+        if (corto && dice('otra', 'agregar')) {
+          if (tomas.length >= MAX_FOTOS) decir('Ya hay tres fotos, que es el máximo. Diga confirmar para guardar.');
+          else setPaso('foto');
+          return true;
+        }
+        if (corto && dice('resultado', 'cuanto')) return decir(textoResultado()), true;
+        return false;
+      }
+      if (paso === 'boleta') {
+        if (corto && dice('nueva', 'otra', 'siguiente', 'empezar')) return nueva(), true;
+        return false;
+      }
+      return false;
+    },
+    // Sin IA: en los datos, lo dicho se toma como respuesta a la pregunta actual.
+    sinIA: (crudo) => {
+      if (paso === 'datos') {
+        const c = CAMPOS[campo];
+        if (c === 'placa') setPlaca(placaDicha(crudo));
+        else if (c === 'productor') setProductor(crudo.charAt(0).toUpperCase() + crudo.slice(1));
+        else {
+          const n = numeroDicho(crudo);
+          if (!n) return decir('No entendí el número. Dígalo otra vez, o diga saltar.');
+          if (c === 'peso') setPeso(n);
+          else setHumedad(n);
+        }
+        return siguienteCampo(campo);
+      }
+      decir(AYUDA[paso]);
+    },
+  });
 
   // Al cambiar de paso o de pregunta, el asistente dice qué toca.
   useEffect(() => {
@@ -191,19 +311,13 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
         (tomas.length ? 'Vamos con otra foto de la misma muestra. ' : 'Paso dos de cuatro: la foto. ') +
           'Extienda los granos en la bandeja, en una sola capa. Sostenga el teléfono arriba, hasta que la bandeja llene la pantalla. Cuando esté listo, diga: foto.',
       );
-    } else if (!voz.dicho) decir(AYUDA[paso]);
+    }
     // Solo debe hablar cuando cambia el paso o la pregunta, no en cada cambio de estado.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [asistente, paso, campo]);
+  }, [paso, campo]);
 
   function decirResultado(r = resumen, d = descuento) {
-    if (!r || !d) return;
-    const fuera = 100 - r.porcentajes.sano;
-    decir(
-      `Paso tres de cuatro: el resultado. Conté ${r.total} granos. Fuera de calidad: ${num(fuera)} por ciento. ` +
-        (d.rechazo ? `Atención: la carga queda rechazada. ${d.rechazo.replace(/%/g, 'por ciento')}. ` : `El descuento es ${num(d.total)} por ciento. `) +
-        'Si está de acuerdo, diga: confirmar. Para tomar otra foto, diga: otra foto.',
-    );
+    decir('Paso tres de cuatro: el resultado. ' + textoResultado(r, d));
   }
 
   // ---- Fotos ------------------------------------------------------------
@@ -225,13 +339,47 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
       setElegido(-1);
       if (!tomas.length) setCapturada(new Date().toISOString());
       setPaso('resultado');
+      setNotaIA('');
       if (asistente) {
         const r2 = resumir(lista.map((x) => x.resultado.granos));
-        decirResultado(r2, calcularDescuento(r2.porcentajes, humedadN, reglas));
+        const aviso = r.resultado.avisos[0] ? t('aviso.' + r.resultado.avisos[0]) + ' ' : '';
+        decir('Paso tres de cuatro: el resultado. ' + aviso + textoResultado(r2, calcularDescuento(r2.porcentajes, humedadN, reglas)));
       }
     } catch {
       setError(t('foto.ilegible'));
       if (asistente) decir('No pude leer la foto. Intente otra vez.');
+    }
+    setOcupado('');
+  }
+
+  // Le pide a la IA que mire solo los granos dudosos de la foto activa (máximo 36).
+  async function revisarConIA() {
+    const actual = tomas[activa];
+    if (!supabase || !actual) return;
+    const indices = actual.resultado.granos.map((g, i) => (g.confianza < 0.7 ? i : -1)).filter((i) => i >= 0).slice(0, 36);
+    if (!indices.length) return;
+    setOcupado(t('ia.revisando'));
+    setNotaIA('');
+    try {
+      const imagen = await mosaicoDeGranos(actual.url, actual.resultado.granos, indices);
+      const { data, error } = await supabase.functions.invoke('asistente', { body: { tipo: 'granos', imagen, cantidad: indices.length } });
+      if (error || !data?.clases) throw new Error('sin respuesta');
+      let cambiados = 0;
+      const granos = actual.resultado.granos.map((g, i) => {
+        const k = indices.indexOf(i);
+        if (k < 0) return g;
+        const clase = (data.clases[String(k + 1)] as Clase | undefined) ?? g.clase;
+        if (clase !== g.clase) cambiados++;
+        return { ...g, clase, confianza: 0.85 };
+      });
+      setTomas((lista) =>
+        lista.map((x, k) => (k === activa ? { ...x, resultado: { ...x.resultado, granos, versionModelo: x.resultado.versionModelo + '+ia' } } : x)),
+      );
+      setNotaIA(t('ia.listo', { n: indices.length, m: cambiados }));
+      if (asistente) decir(t('ia.listo', { n: indices.length, m: cambiados }));
+    } catch {
+      setNotaIA(t('ia.fallo'));
+      if (asistente) decir(t('ia.fallo'));
     }
     setOcupado('');
   }
@@ -374,18 +522,12 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
     setPaso('datos');
   }
 
-  function alternarAsistente() {
-    if (asistente) return setAsistente(false);
-    setCampo(0);
-    setAsistente(true);
-  }
-
   const toma = tomas[activa];
   const granoElegido = toma?.resultado.granos[elegido];
   const campoActivo = asistente && paso === 'datos' ? CAMPOS[campo] : null;
 
   return (
-    <div className="columna con-asistente">
+    <div className="columna">
       {ocupado && (
         <div className="velo">
           <div className="tarjeta">{ocupado}</div>
@@ -484,6 +626,17 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
           ) : (
             <p className="tenue">{t('res.tocar')}</p>
           )}
+          {toma.resultado.avisos.map((a) => (
+            <p key={a} className="aviso">
+              {t('aviso.' + a)}
+            </p>
+          ))}
+          {notaIA && <p className="aviso">{notaIA}</p>}
+          {perfil && supabase && toma.resultado.granos.some((g) => g.confianza < 0.7) && (
+            <button className="boton sec" onClick={revisarConIA}>
+              {t('ia.revisar', { n: toma.resultado.granos.filter((g) => g.confianza < 0.7).length })}
+            </button>
+          )}
           <p className="tenue">
             {t('res.contados', { n: resumen.total, f: tomas.length, d: resumen.dudosos })}
             {corregidos > 0 && ` · ${t('res.corregidos', { n: corregidos })}`}
@@ -550,28 +703,6 @@ export default function Recibidor({ perfil }: { perfil: Perfil | null }) {
         </>
       )}
 
-      {/* Asistente de voz: fijo abajo. Lo que dice también se lee en pantalla. */}
-      <div className={asistente ? 'asistente activo' : 'asistente'}>
-        {asistente && (
-          <div className="asistente-texto" aria-live="polite">
-            <p>{voz.dicho || 'Lo acompaño paso a paso.'}</p>
-            <small>
-              {voz.sinPermiso
-                ? 'Sin permiso de micrófono: el asistente habla, pero no puede escucharlo. Actívelo en los ajustes del navegador.'
-                : !SOPORTA_ESCUCHA
-                  ? 'Este navegador no permite dictado: el asistente habla, pero no escucha. Use los botones.'
-                  : voz.escuchando
-                    ? 'Escuchando…' + (voz.oido ? ` Entendí: «${voz.oido}»` : '')
-                    : voz.oido
-                      ? `Entendí: «${voz.oido}»`
-                      : 'Diga «ayuda» si no sabe qué hacer.'}
-            </small>
-          </div>
-        )}
-        <button className={asistente ? 'boton sec' : 'boton pri'} onClick={alternarAsistente}>
-          {asistente ? 'Apagar el asistente' : 'Guíame con la voz'}
-        </button>
-      </div>
     </div>
   );
 }

@@ -173,6 +173,17 @@ function Fila({ a, b }: { a: string; b: string }) {
   );
 }
 
+// Genera y descarga la boleta en PDF con la foto que está en pantalla. Devuelve si lo logró.
+export async function exportarBoletaPdf(d: DatosBoleta, codigo: string | null): Promise<boolean> {
+  try {
+    const { exportarPdf } = await import('./pdf');
+    await exportarPdf(d, codigo ? enlaceBoleta(codigo) : null, document.querySelector<HTMLCanvasElement>('canvas.foto'));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // Botón que descarga la boleta en PDF, con el QR y la foto que está en pantalla.
 export function BotonPdf({ d, codigo }: { d: DatosBoleta; codigo: string | null }) {
   const [ocupado, setOcupado] = useState(false);
@@ -181,12 +192,7 @@ export function BotonPdf({ d, codigo }: { d: DatosBoleta; codigo: string | null 
   async function descargar() {
     setOcupado(true);
     setError('');
-    try {
-      const { exportarPdf } = await import('./pdf');
-      await exportarPdf(d, codigo ? enlaceBoleta(codigo) : null, document.querySelector<HTMLCanvasElement>('canvas.foto'));
-    } catch {
-      setError(t('bol.pdfError'));
-    }
+    if (!(await exportarBoletaPdf(d, codigo))) setError(t('bol.pdfError'));
     setOcupado(false);
   }
   return (

@@ -165,7 +165,7 @@
   .camara .marco { position: absolute; inset: 6%; border: 3px dashed rgb(255 255 255 / 0.85); border-radius: 10px; pointer-events: none; }
   label.preguntando { color: var(--texto); }
   label.preguntando input { border-color: var(--principal); box-shadow: 0 0 0 3px color-mix(in srgb, var(--principal) 22%, transparent); }
-  .con-asistente { padding-bottom: 170px; }
+  &.con-asistente main { padding-bottom: 190px; }
   .asistente {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
     display: flex; flex-direction: column; gap: 8px;

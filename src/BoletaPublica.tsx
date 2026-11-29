@@ -3,6 +3,9 @@ import { supabase } from './supabase';
 import { Barras, Boleta, BotonPdf, CodigoQR, enlaceBoleta, FotoMarcada, Leyenda, type DatosBoleta } from './componentes';
 import type { Clase, Grano } from './tipos';
 import { useIdioma } from './i18n';
+import { useAsistente, usePantalla } from './asistente';
+import { exportarBoletaPdf } from './componentes';
+import { num } from './descuento';
 
 // Página a la que lleva el QR. No necesita cuenta.
 export default function BoletaPublica({ codigo }: { codigo: string }) {
@@ -10,6 +13,7 @@ export default function BoletaPublica({ codigo }: { codigo: string }) {
   const [fotos, setFotos] = useState<{ url: string; granos: Grano[] }[]>([]);
   const [estado, setEstado] = useState<'cargando' | 'lista' | 'no' | 'error'>('cargando');
   const { t } = useIdioma();
+  const { decir } = useAsistente();
 
   useEffect(() => {
     if (!supabase) return setEstado('error');
@@ -45,6 +49,36 @@ export default function BoletaPublica({ codigo }: { codigo: string }) {
       );
     })();
   }, [codigo]);
+
+  const leer = () =>
+    datos
+      ? `Boleta número ${datos.numero}. Placa ${datos.placa || 'sin dato'}. Fuera de calidad: ${num(100 - datos.porcentajes.sano)} por ciento. ` +
+        (datos.rechazo ? 'La carga fue rechazada. ' : `Descuento: ${num(datos.descuento_total ?? 0)} por ciento. `) +
+        'Para guardarla, diga: descargar.'
+      : 'La boleta todavía se está cargando.';
+
+  usePantalla({
+    nombre: 'boleta',
+    estado: () => ({ boleta: datos }),
+    acciones: () => ({
+      descargar_pdf: {
+        descripcion: 'Descargar esta boleta en PDF. Sin args.',
+        hacer: async () => (datos && (await exportarBoletaPdf(datos, codigo)) ? 'Descargué la boleta en PDF.' : 'No pude generar el PDF. Intente con el botón.'),
+      },
+      leer_boleta: { descripcion: 'Leer la boleta en voz alta. Sin args.', hacer: leer },
+    }),
+    ayuda: () => 'Esta es la boleta de la recepción. Puede pedirme: léela, o descargar.',
+    alActivar: () => decir(leer()),
+    reglas: (x) => {
+      if (x.split(' ').length > 3) return false;
+      if (/\b(pdf|descarg|guardar)/.test(x)) {
+        void (async () => decir(datos && (await exportarBoletaPdf(datos, codigo)) ? 'Descargué la boleta en PDF.' : 'No pude generar el PDF.'))();
+        return true;
+      }
+      if (/\b(lee|leer|leela)/.test(x)) return decir(leer()), true;
+      return false;
+    },
+  });
 
   return (
     <div className="columna">
