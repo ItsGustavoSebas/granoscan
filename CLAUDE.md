@@ -1,0 +1,30 @@
+# GranoScan
+
+Proyecto para el National Tech Hackathon Bolivia 2026 (Agroindustria y Logística). Departamental: 28-nov-2026. Final nacional: 4 al 6-dic-2026. Equipo de 3 personas en Santa Cruz.
+
+Responder siempre en español.
+
+## Qué es
+
+App web instalable (PWA) con la que el recibidor de un acopio fotografía una muestra de soya en una bandeja y obtiene el porcentaje de grano sano, quebrado, dañado, verde e impureza, el descuento y una boleta con QR. El acopio ve las recepciones en un panel.
+
+## Dónde está cada cosa
+
+- `PRD.md`: requisitos, arquitectura, plan por días, riesgos y preguntas abiertas. Leerlo antes de construir.
+- `docs/problematica.md`: respuestas del formulario de la problemática.
+- `videos/`: proyecto Remotion con los videos conceptuales (`GranoScan` y `CuboCarga`). Renderizar con `npx remotion render <Composición> --browser-executable=/usr/bin/chromium-browser --concurrency=3`. La narración se genera con `narr.py` (edge-tts).
+- Informe de las 18 ideas, con fuentes: https://claude.ai/artifact/CM135xpGLXsB3xpyrzAfPJ
+- Videos ya renderizados: `~/Descargas/GranoScan.mp4` y `~/Descargas/CuboCarga.mp4`.
+
+## Reglas del proyecto
+
+- Sin LLM en el flujo de análisis: visión en el teléfono (OpenCV.js y ONNX Runtime Web). Costo por análisis: cero.
+- App móvil o web propia. No un bot de WhatsApp.
+- No inventar cifras ni empresas. Lo que no esté comprobado se marca como supuesto o «NO VERIFICADO».
+- La app reemplaza la inspección visual, no el calado ni la medición de humedad.
+- Un solo trabajo pesado a la vez en esta máquina (renders, entrenamientos, builds).
+- No subir nada a ningún servicio sin que se pida en ese momento.
+
+## Origen
+
+La investigación y la elección de la idea se hicieron el 15-nov-2026 en una sesión de Claude Code abierta en otro proyecto. Su transcripción se copió a este proyecto para poder retomarla con `claude --resume`.
