@@ -3,9 +3,9 @@ import type { VarianteDeFrambu } from "@/lib/marca"
 import { cn } from "@/lib/utils"
 
 /**
- * El símbolo de GranoScan: Frambu, la frambuesa.
+ * El símbolo de GranoScan: el grano de soya con sombrero.
  *
- * La fruta va con su tratamiento de papel troquelado por defecto; el sticker
+ * El grano va con su tratamiento de papel troquelado por defecto; el sticker
  * queda para las piezas sueltas. El nombre sigue siendo texto vivo, así que
  * toma la letra y el tamaño de donde se ponga.
  */

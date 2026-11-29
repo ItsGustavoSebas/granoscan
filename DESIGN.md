@@ -119,8 +119,8 @@ components:
 > **De dónde sale.** La estructura —registros, letras, piezas y movimiento— viene de
 > Venduo. El 29-nov-2026 se cambió la paleta por la **«Cosecha»** (verde botella y teja)
 > y se quitaron los trazos rosas a mano: GranoScan le habla a una empresa (acopio,
-> industria aceitera, cooperativa), no a un público joven. Frambu sigue, en verde y de
-> forma provisoria: se va a rediseñar y a renombrar. Si una regla de acá choca con lo que
+> industria aceitera, cooperativa), no a un público joven. La mascota es el grano de soya
+> con sombrero de paja (en el código, `Frambu`, hasta que tenga nombre). Si una regla de acá choca con lo que
 > se ve en `src/components/portada/`, gana lo construido y se corrige este documento.
 
 ## Overview
@@ -409,7 +409,7 @@ Toda cifra de ejemplo lleva su descargo al pie.
 
 ## Frambu
 
-Frambu, la frambuesa con ojos, es la cara de la marca, en verde y de forma provisoria (se va a rediseñar y a renombrar). Las
+El grano de soya con sombrero de paja es la cara de la marca (en el código, `Frambu`, hasta que tenga nombre). Las
 reglas que no se negocian están en `.agents/rules/marca.md`:
 
 - **Quieto primero, vivo después.** `Frambu` es el SVG; `FrambuVivo` carga el motor

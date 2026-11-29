@@ -1,7 +1,7 @@
 # Frambu vivo
 
-El personaje de la marca, en movimiento. Viene de Venduo sin cambios. Las reglas están en
-`.agents/rules/marca.md`.
+El personaje de la marca, en movimiento: el grano de soya con sombrero (en el código
+sigue llamándose `Frambu`). Las reglas están en `.agents/rules/marca.md`.
 
 ## Dónde vive
 
@@ -47,7 +47,10 @@ Mareado, Boop, Atento y Atento a la izquierda.
 
 ## Los prototipos
 
-- `hoja-de-expresiones.html`: las expresiones, quietas. La referencia del dibujo.
-- `prototipo-boopface.html`: el motor con todo. Lee `node_modules/boopface`, así que se
-  abre con un servidor en la raíz del repositorio: `npx vite` y
+- `prototipo-boopface.html`: el laboratorio. Importa el motor de verdad
+  (`src/components/marca/frambu-motor.ts`), así que lo que se ve ahí es lo que va a la
+  landing. Tiene las catorce expresiones y el ajuste de los ojos (alargados o redondos y
+  su largo, con `AJUSTE_DE_OJOS`). Se abre con `npm run dev` y
   `http://localhost:5173/docs/frambu/prototipo-boopface.html`.
+- `hoja-de-expresiones.html`: las expresiones quietas de la frambuesa de Venduo. Quedó
+  como historia: no se actualizó al grano.

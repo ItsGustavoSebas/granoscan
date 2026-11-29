@@ -3,14 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Frambu con el motor de BoopFace</title>
+    <title>El grano con sombrero, con el motor de BoopFace</title>
     <style>
       body {
         margin: 0;
         min-height: 100vh;
-        background: #0b0b0c;
+        background: #f3f6f2;
         font-family: system-ui, sans-serif;
-        color: #f7f5f0;
+        color: #14231b;
       }
       main {
         max-width: 980px;
@@ -26,21 +26,18 @@
       .ayuda {
         margin: 0;
         font-size: 13px;
-        opacity: 0.7;
+        opacity: 0.75;
       }
       .escena {
         display: grid;
         place-items: center;
-        min-height: 380px;
-      }
-      boop-face {
-        --face-size: 320px;
+        min-height: 420px;
       }
       h2 {
         font-size: 12px;
         letter-spacing: 0.12em;
         text-transform: uppercase;
-        opacity: 0.6;
+        opacity: 0.65;
         margin: 0 0 8px;
       }
       .grilla {
@@ -50,9 +47,9 @@
       }
       button {
         min-height: 44px;
-        border: 1.5px solid #3a3936;
-        background: #1a1a1b;
-        color: #f7f5f0;
+        border: 1.5px solid #b4c0b8;
+        background: #fcfdfb;
+        color: #14231b;
         border-radius: 999px;
         font: inherit;
         font-size: 13px;
@@ -60,11 +57,12 @@
         cursor: pointer;
       }
       button:hover {
-        border-color: #f7f5f0;
+        border-color: #14231b;
       }
       button[aria-pressed="true"] {
-        background: #f7f5f0;
-        color: #0b0b0c;
+        background: #0f6b3f;
+        border-color: #0f6b3f;
+        color: #fcfdfb;
       }
       .control {
         display: grid;
@@ -75,7 +73,7 @@
       }
       .control input {
         width: 100%;
-        accent-color: #ff7aa8;
+        accent-color: #0f6b3f;
       }
       .control output {
         font-variant-numeric: tabular-nums;
@@ -83,46 +81,31 @@
         min-width: 4.5em;
         text-align: right;
       }
-      .chicos {
-        display: flex;
-        align-items: center;
-        gap: 20px;
-      }
-      .chicos boop-face {
-        --face-size: 40px;
-      }
       .logo {
         display: flex;
         align-items: center;
         gap: 8px;
         font-weight: 800;
         font-size: 22px;
+        letter-spacing: -0.02em;
       }
       .creditos {
         font-size: 11px;
-        opacity: 0.55;
+        opacity: 0.65;
       }
     </style>
   </head>
   <body>
     <main>
-      <h1>Frambu con el motor de BoopFace</h1>
+      <h1>El grano con sombrero, con el motor de BoopFace</h1>
       <p class="ayuda">
         Mueve el mouse (lo sigue), mantén apretado al centro (se aplasta),
-        arrástralo (gelatina), frótale la frente (cierra los ojos). Los botones
-        prueban las expresiones de la hoja.
+        arrástralo y suéltalo (gelatina: el sombrero se atrasa, se mece y salta),
+        frótale la frente (cierra los ojos). Usa el motor de verdad
+        (<code>src/components/marca/frambu-motor.ts</code>): lo que se ve acá es
+        lo que va a la landing.
       </p>
-      <div class="escena">
-        <boop-face
-          id="frambu"
-          color="#d0216a"
-          eye-color="#fdfcf9"
-          antenna="false"
-          petting
-          press-squeeze
-          idle-gaze
-        ></boop-face>
-      </div>
+      <div class="escena" id="escena"></div>
 
       <section>
         <h2>Ojos</h2>
@@ -153,666 +136,69 @@
       </section>
       <section>
         <h2>Como logo</h2>
-        <div class="chicos">
-          <span class="logo"
-            ><boop-face
-              id="logo"
-              color="#d0216a"
-              eye-color="#fdfcf9"
-              antenna="false"
-              idle-gaze
-            ></boop-face
-            >Venduo</span
-          >
-        </div>
+        <span class="logo"><span id="logo"></span>GranoScan</span>
       </section>
       <p class="creditos">
-        Motor: BoopFace 0.9.0 (MIT, © 2026 CX ART Lab). Personaje: Frambu, de
-        Venduo.
+        Motor: BoopFace 0.9.0 (MIT, © 2026 CX ART Lab). Se abre con
+        <code>npx vite</code> en la raíz y
+        <code>/docs/frambu/prototipo-boopface.html</code>.
       </p>
     </main>
 
     <script type="module">
-      import "../../node_modules/boopface/boopface.js"
+      import {
+        AJUSTE_DE_OJOS,
+        EXPRESIONES_DE_FRAMBU,
+        crearFrambuVivo,
+      } from "/src/components/marca/frambu-motor.ts"
 
-      /* ---- Frambu en la caja de BoopFace (240 x 240) -------------------------
-       * El motor pone el movimiento: seguir el puntero, girar, aplastarse, la
-       * gelatina, acariciar. Los ojos y las expresiones son los de la hoja
-       * (frambu-expresiones.html), dibujados en su caja de 200. */
-      const GRANOS = [
-        [100, 84, 26],
-        [76, 100, 23],
-        [124, 100, 23],
-        [62, 120, 18],
-        [86, 122, 24],
-        [114, 122, 24],
-        [138, 120, 18],
-        [80, 140, 18],
-        [100, 146, 22],
-        [120, 140, 18],
-      ]
-      const HOJAS = [
-        "M100 52C92 40 78 36 64 40C70 52 84 58 100 54Z",
-        "M100 52C108 40 122 36 136 40C130 52 116 58 100 54Z",
-      ]
-      const K = 1.6
-      const A = 120 - 103 * K
-      const B = 126 - 114 * K
-      const MAPA = `translate(${A} ${B}) scale(${K})`
-      const mapa = ([x, y]) => [x * K + A, y * K + B]
-      // BoopFace dibuja la cabeza con translate(7.2) scale(.94): se compensa.
-      const crudo = ([x, y]) => [(x - 7.2) / 0.94, (y - 7.2) / 0.94]
-      const P = "#fdfcf9"
-      // El largo de los ojos: 1 es el de la hoja.
-      const largo = { valor: 1.1 }
-      const forma = { redondos: false }
-
-      function contornoDeFrambu() {
-        const puntos = []
-        for (const [cx, cy, r] of GRANOS) {
-          for (let g = 0; g < 360; g += 3) {
-            const a = (g * Math.PI) / 180
-            const p = [cx + r * Math.cos(a), cy + r * Math.sin(a)]
-            const adentro = GRANOS.some(
-              ([ox, oy, or]) =>
-                (ox !== cx || oy !== cy) &&
-                Math.hypot(p[0] - ox, p[1] - oy) < or - 0.05
-            )
-            if (!adentro) puntos.push(p)
-          }
-        }
-        puntos.sort(
-          (a, b) =>
-            Math.atan2(a[1] - 116, a[0] - 100) -
-            Math.atan2(b[1] - 116, b[0] - 100)
-        )
-        return puntos.map(mapa).map(crudo)
-      }
-
-      /* ---- Los ojos de la hoja ------------------------------------------------ */
-      function pildora(x, y, w = 13, h = 24) {
-        // Redondos: un círculo del ancho del ojo (más grande si el ojo de la hoja
-        // era más alto, como en Sorpresa).
-        const alto = forma.redondos ? w * (h / 24) : h * largo.valor
-        if (forma.redondos) w = alto
-        const arriba = y + h / 2 - alto / 2
-        return `<rect x="${x}" y="${arriba}" width="${w}" height="${alto}" rx="${w / 2}" fill="${P}"/>`
-      }
-      const linea = (d, w = 5.5) =>
-        `<path d="${d}" fill="none" stroke="${P}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`
-      let n = 0
-      function conParpado(x, y, w, h, y1, y2) {
-        const id = `parpado${n++}`
-        return `<clipPath id="${id}"><polygon points="${x - 2},${y1} ${x + w + 2},${y2} ${x + w + 2},${y + h + 2} ${x - 2},${y + h + 2}"/></clipPath><g clip-path="url(#${id})">${pildora(x, y, w, h)}</g>`
-      }
-      const espiral = (cx, cy) =>
-        `<g data-giro="${cx} ${cy}">${linea(`M${cx} ${cy} m0 -1 a1 1 0 1 1 -1 2 a3 3 0 1 1 4 -4 a5.5 5.5 0 1 1 -8 7 a8 8 0 1 1 12 -10`, 3)}</g>`
-      const PUNTOS = `<g fill="${P}"><circle cx="146" cy="70" r="3"/><circle cx="156" cy="60" r="4"/><circle cx="168" cy="47" r="5"/></g>`
-      const ZETAS = `<text x="138" y="70" font-family="system-ui" font-weight="800" font-size="14" fill="${P}">z</text><text x="150" y="56" font-family="system-ui" font-weight="800" font-size="10" fill="${P}" opacity=".7">z</text>`
-      const PARPADEO = linea("M84 115 H95") + linea("M111 115 H122")
-      const CORAZON = `<path d="M103 128 C88 118 84 108 90 102 C95 97 101 100 103 105 C105 100 111 97 116 102 C122 108 118 118 103 128Z" fill="${P}"/>`
-
-      // clave: [nombre, ojos, lo de fuera del cuerpo, pose del cuerpo en la caja de 200]
-      const EXPRESIONES = {
-        quieto: ["Quieto", () => pildora(83, 102) + pildora(110, 102), "", ""],
-        parpadeo: ["Parpadeo", () => PARPADEO, "", ""],
-        mirando: [
-          "Mirando",
-          () => pildora(90, 98) + pildora(116, 98),
-          "",
-          "rotate(6 100 120) translate(4 0)",
-        ],
-        pensando: [
-          "Pensando",
-          () => pildora(90, 94) + pildora(116, 94),
-          PUNTOS,
-          "rotate(-4 100 120)",
-        ],
-        feliz: [
-          "Feliz",
-          () =>
-            linea("M83 120 Q89.5 96 96 120") +
-            linea("M110 120 Q116.5 96 123 120"),
-          "",
-          "",
-        ],
-        corazon: ["Corazón", () => CORAZON, "", ""],
-        triste: [
-          "Triste",
-          () =>
-            conParpado(83, 106, 13, 22, 116, 106) +
-            conParpado(110, 106, 13, 22, 106, 116),
-          "",
-          "translate(0 6) scale(1.04 0.96) translate(-4 4)",
-        ],
-        sorpresa: [
-          "Sorpresa",
-          () => pildora(82, 96, 14, 31) + pildora(110, 96, 14, 31),
-          "",
-          "translate(100 184) scale(0.96 1.06) translate(-100 -190)",
-        ],
-        guino: [
-          "Guiño",
-          () => pildora(83, 102) + linea("M110 119 Q116.5 99 123 119"),
-          "",
-          "rotate(-4 100 120)",
-        ],
-        dormido: [
-          "Dormido",
-          () =>
-            linea("M83 109 Q89.5 131 96 109") +
-            linea("M110 109 Q116.5 131 123 109"),
-          ZETAS,
-          "translate(0 3) scale(1.02 0.98) translate(-2 2)",
-        ],
-        mareado: [
-          "Mareado",
-          () => espiral(89.5, 114) + espiral(116.5, 114),
-          "",
-          "rotate(8 100 120)",
-        ],
-        boop: [
-          "Boop",
-          () =>
-            linea("M84 108 L94 114 L84 120", 5) +
-            linea("M122 108 L112 114 L122 120", 5),
-          "",
-          "translate(100 184) scale(1.14 0.84) translate(-100 -184)",
-        ],
-      }
-
-      /* Inicio, bucle y final de cada expresión.
-       * inicio, final, dura: milisegundos. resorte: [fuerza, amortiguación].
-       * empujeDeInicio / empujeDeFinal: un golpe de velocidad al empezar la fase.
-       * bucle(s, t): s, segundos de bucle; devuelve lo que se suma a la pose y el
-       * movimiento de los ojos. sacudon: el final sacude la cabeza. */
-      const onda = (t, f) => Math.sin(t * f)
-      const ANIMACIONES = {
-        quieto: {
-          bucle: (s, t) => ({
-            sy: 0.012 * onda(t, 2),
-            sx: -0.008 * onda(t, 2),
-          }),
-        },
-        parpadeo: {
-          inicio: 320,
-          final: 360,
-          // Cerrados, y dos aleteos rápidos cada 1,4 s.
-          bucle: (s) => {
-            const c = (s % 1.4) / 1.4
-            const aleteo =
-              (c > 0.18 && c < 0.3) || (c > 0.42 && c < 0.54) ? 0 : 1
-            return { abiertos: !aleteo }
-          },
-        },
-        mirando: {
-          inicio: 380,
-          final: 420,
-          resorte: [0.07, 0.8],
-          // Mira a un lado y al otro, despacio.
-          bucle: (s, t) => ({
-            tx: 5 * onda(t, 1.3) - 4,
-            giro: 6 * onda(t, 1.3) - 6,
-            ojo: { dx: 8 * onda(t, 1.3) - 7 },
-          }),
-        },
-        pensando: {
-          inicio: 480,
-          final: 420,
-          resorte: [0.06, 0.82],
-          bucle: (s, t) => ({
-            giro: 1.6 * onda(t, 1.6),
-            ojo: { dy: -0.8 * Math.abs(onda(t, 1.6)) },
-          }),
-        },
-        feliz: {
-          inicio: 360,
-          final: 380,
-          empujeDeInicio: { sy: -0.05, sx: 0.04 },
-          // Se mece contento: sube y baja apenas, con un poco de aplaste.
-          bucle: (s, t) => {
-            const v = Math.abs(onda(t, 4.4))
-            return {
-              ty: -2.6 * v,
-              sy: 0.03 * v - 0.015,
-              sx: -0.02 * v + 0.01,
-              ojo: { dy: -0.6 * v },
-            }
-          },
-        },
-        corazon: {
-          inicio: 420,
-          final: 420,
-          empujeDeInicio: { sy: 0.04 },
-          // Late: dos golpes y una pausa.
-          bucle: (s, t) => {
-            const c = (t % 1.1) / 1.1
-            const golpe =
-              Math.max(0, Math.sin(c * Math.PI * 2 * 2)) ** 4 *
-              (c < 0.5 ? 1 : 0)
-            return {
-              sx: 0.012 * golpe,
-              sy: 0.012 * golpe,
-              ojo: { sx: 1 + 0.14 * golpe, sy: 1 + 0.14 * golpe },
-            }
-          },
-        },
-        triste: {
-          inicio: 720,
-          final: 520,
-          resorte: [0.04, 0.84],
-          // Suspira: baja y sube lento.
-          bucle: (s, t) => ({
-            ty: 1.6 * onda(t, 1.2),
-            sy: -0.012 * onda(t, 1.2),
-            ojo: { dy: 0.6 * onda(t, 1.2) },
-          }),
-        },
-        sorpresa: {
-          inicio: 280,
-          final: 460,
-          resorte: [0.18, 0.66],
-          empujeDeInicio: { ty: -4, sy: 0.06 },
-          // Tiembla un poquito, con los ojos atentos.
-          bucle: (s, t) => ({
-            tx: 0.45 * onda(t, 33),
-            ojo: { sy: 1 + 0.04 * onda(t, 9) },
-          }),
-        },
-        guino: {
-          inicio: 360,
-          final: 380,
-          bucle: (s, t) => ({
-            giro: 2 * onda(t, 2.2),
-            ojo: { giro: 2 * onda(t, 2.2) },
-          }),
-        },
-        dormido: {
-          inicio: 900,
-          final: 640,
-          resorte: [0.04, 0.86],
-          sacudon: 4,
-          // Respira hondo.
-          bucle: (s, t) => ({
-            sy: 0.022 * onda(t, 2.2),
-            sx: -0.012 * onda(t, 2.2),
-            ty: -0.6 * onda(t, 2.2),
-          }),
-        },
-        mareado: {
-          inicio: 420,
-          final: 560,
-          sacudon: 3,
-          // Se tambalea en círculo.
-          bucle: (s, t) => ({
-            giro: 8 * onda(t, 3),
-            tx: 4 * Math.cos(t * 3),
-            ojo: { dx: 1.2 * Math.cos(t * 3) },
-          }),
-        },
-        boop: {
-          inicio: 240,
-          final: 420,
-          resorte: [0.2, 0.6],
-          empujeDeInicio: { sx: 0.1, sy: -0.12 },
-          empujeDeFinal: { sy: 0.05 },
-          // Gelatina: se aplasta y se estira, sin parar hasta el final.
-          bucle: (s, t) => ({
-            sx: 0.06 * onda(t, 9),
-            sy: -0.06 * onda(t, 9),
-            ojo: { sx: 1 - 0.05 * onda(t, 9) },
-          }),
-        },
-      }
-
-      /* Las poses del cuerpo de la hoja, como números para poder ir de una a otra:
-       * corrimiento, giro alrededor de (100, 120) y escala desde el piso (100, 184). */
-      const QUIETO = { tx: 0, ty: 0, giro: 0, sx: 1, sy: 1 }
-      const POSES = {
-        quieto: QUIETO,
-        parpadeo: QUIETO,
-        feliz: QUIETO,
-        corazon: QUIETO,
-        mirando: { ...QUIETO, tx: 4, giro: 6 },
-        pensando: { ...QUIETO, giro: -4 },
-        triste: { ...QUIETO, tx: -0.16, ty: 2.48, sx: 1.04, sy: 0.96 },
-        sorpresa: { ...QUIETO, ty: -6.36, sx: 0.96, sy: 1.06 },
-        guino: { ...QUIETO, giro: -4 },
-        dormido: { ...QUIETO, tx: -0.04, ty: 1.28, sx: 1.02, sy: 0.98 },
-        mareado: { ...QUIETO, giro: 8 },
-        boop: { ...QUIETO, sx: 1.14, sy: 0.84 },
-      }
-
-      const NS = "http://www.w3.org/2000/svg"
-      function nodo(html) {
-        const g = document.createElementNS(NS, "g")
-        g.innerHTML = html
-        return g
-      }
-
-      function vestirComoFrambu(cara) {
-        const raiz = cara.shadowRoot
-        const forma = raiz.getElementById("headShape")
-        const d = cara._pointsToPath(
-          contornoDeFrambu().map(([x, y]) => ({ x, y }))
-        )
-        forma.setAttribute("d", d)
-        cara._baseHeadPathD = d
-        cara._baseHeadPoints = cara._parseHeadPoints(d)
-        // El motor aplana la cabeza al 90 % de su alto: a Frambu no.
-        cara._headFlattenedR32 = true
-
-        raiz.querySelector("svg").setAttribute("aria-label", "Frambu")
-        const movimiento = raiz.getElementById("headMotion")
-        const cabeza = raiz.getElementById("head")
-        // Detrás: el borde de papel, con la misma forma.
-        movimiento.insertBefore(
-          nodo(
-            `<use href="#headShape" transform="translate(7.2 7.2) scale(.94)" fill="${P}" stroke="${P}" stroke-width="17" stroke-linejoin="round"/>`
-          ),
-          cabeza
-        )
-
-        // Los ojos del motor siguen moviéndose pero no se ven: dan la mirada y el
-        // parpadeo. Encima van los de la hoja.
-        const ojoDelMotor = raiz.getElementById("leftEye")
-        ojoDelMotor.parentNode.style.opacity = "0"
-        const hojas = nodo(`
-    <g transform="${MAPA}">
-      <circle cx="64" cy="104" r="3" fill="#ffb3cc"/>
-      <g fill="${P}" stroke="${P}" stroke-width="8">${HOJAS.map((h) => `<path d="${h}"/>`).join("")}</g>
-      <path d="M100 66V44" stroke="#1d1c1a" stroke-width="5" stroke-linecap="round"/>
-      <g fill="#1d1c1a">${HOJAS.map((h) => `<path d="${h}"/>`).join("")}</g>
-    </g>`)
-        movimiento.append(hojas)
-        // Donde nace el tallo: el punto del contorno más cercano a (100, 58).
-        const [nx, ny] = crudo(mapa([100, 58]))
-        const puntosBase = cara._baseHeadPoints
-        let nace = 0
-        puntosBase.forEach((p, i) => {
-          if (
-            Math.hypot(p.x - nx, p.y - ny) <
-            Math.hypot(puntosBase[nace].x - nx, puntosBase[nace].y - ny)
-          )
-            nace = i
-        })
-        const ojos = nodo("")
-        const fuera = nodo("")
-        const capa = nodo("")
-        capa.setAttribute("transform", MAPA)
-        capa.append(ojos, fuera)
-        movimiento.append(capa)
-
-        // La pose del cuerpo de cada expresión, alrededor de todo el movimiento.
-        const arrastre = raiz.getElementById("dragMotion")
-        const pose = document.createElementNS(NS, "g")
-        arrastre.before(pose)
-        pose.append(arrastre)
-
-        /* ---- Cada expresión: inicio, bucle y final ---------------------------
-         * inicio y final: los ojos se cierran y se abren en la forma que sigue, y
-         * el cuerpo va a su pose con un resorte propio. El bucle se repite unos
-         * segundos (Quieto, para siempre) y después viene el final, de vuelta a
-         * Quieto. Otra expresión a mitad: termina la actual y empieza la nueva. */
-        const estado = {
-          actual: "quieto",
-          fase: "bucle",
-          inicio: performance.now(),
-          siguiente: null,
-          mostrada: "quieto",
-          cerrado: false,
-          abiertos: false,
-          largo: largo.valor,
-          pose: { ...POSES.quieto },
-          velocidad: { tx: 0, ty: 0, giro: 0, sx: 0, sy: 0 },
-          alCambiar: () => {},
-        }
-        const base = raiz.getElementById("leftBase")
-        const reducir = matchMedia("(prefers-reduced-motion: reduce)").matches
-
-        function dibujarOjos() {
-          const [, dibujar, extra] = EXPRESIONES[estado.mostrada]
-          ojos.innerHTML = estado.cerrado
-            ? PARPADEO
-            : estado.abiertos
-              ? EXPRESIONES.quieto[1]()
-              : dibujar()
-          fuera.innerHTML = extra
-          estado.largo = largo.valor
-        }
-        dibujarOjos()
-
-        function empezar(fase, ahora) {
-          estado.fase = fase
-          estado.inicio = ahora
-          const a = ANIMACIONES[estado.actual]
-          const empuje = fase === "entrada" ? a.empujeDeInicio : a.empujeDeFinal
-          if (empuje && !reducir)
-            for (const [k, v] of Object.entries(empuje))
-              estado.velocidad[k] += v
-        }
-
-        estado.pedir = (clave) => {
-          const ahora = performance.now()
-          if (clave === estado.actual && estado.fase !== "salida") return
-          if (estado.actual === "quieto") {
-            estado.actual = clave
-            empezar("entrada", ahora)
-          } else {
-            estado.siguiente = clave === "quieto" ? null : clave
-            if (estado.fase !== "salida") empezar("salida", ahora)
-          }
-          estado.alCambiar(clave)
-        }
-
-        // La apertura de los ojos en un cambio: se cierran (hasta el 45 %), cambian
-        // de forma y se abren pasándose un poco.
-        function apertura(p, cambiarA) {
-          if (p < 0.45) return 1 - p / 0.45
-          if (estado.mostrada !== cambiarA) {
-            estado.mostrada = cambiarA
-            dibujarOjos()
-          }
-          const q = Math.min(1, (p - 0.45) / 0.55)
-          const c = 1.70158
-          return 1 + (c + 1) * (q - 1) ** 3 + c * (q - 1) ** 2
-        }
-
-        function cuadro(ahora) {
-          const t = ahora / 1000
-          const a = ANIMACIONES[estado.actual]
-          const pasado = ahora - estado.inicio
-          let abre = 1
-          let destino = { ...POSES[estado.actual] }
-          let ojo = { dx: 0, dy: 0, sx: 1, sy: 1, giro: 0 }
-          let resorte = a.resorte ?? [0.11, 0.74]
-
-          if (estado.fase === "entrada") {
-            const p = reducir ? 1 : Math.min(1, pasado / (a.inicio ?? 420))
-            abre = apertura(p, estado.actual)
-            if (p >= 1) empezar("bucle", ahora)
-          } else if (estado.fase === "bucle") {
-            if (estado.actual !== "quieto" && pasado > (a.dura ?? 3200))
-              empezar("salida", ahora)
-          } else {
-            const p = reducir ? 1 : Math.min(1, pasado / (a.final ?? 420))
-            abre = apertura(p, "quieto")
-            destino = { ...POSES.quieto }
-            resorte = a.resorteDeFinal ?? resorte
-            // El final propio: un sacudón que se apaga (Dormido se despierta).
-            if (a.sacudon && !reducir)
-              destino.tx += a.sacudon * Math.sin(p * 34) * (1 - p)
-            if (p >= 1) {
-              estado.actual = "quieto"
-              estado.fase = "bucle"
-              estado.inicio = ahora
-              if (estado.siguiente) {
-                const s = estado.siguiente
-                estado.siguiente = null
-                estado.actual = s
-                empezar("entrada", ahora)
-              } else estado.alCambiar("quieto")
-            }
-          }
-
-          // El bucle de la expresión, también durante el inicio (entra ya moviéndose).
-          if (!reducir && estado.fase !== "salida" && a.bucle) {
-            const b = a.bucle(estado.fase === "bucle" ? pasado / 1000 : 0, t)
-            for (const k of ["tx", "ty", "giro", "sx", "sy"])
-              destino[k] += b[k] ?? 0
-            ojo = { ...ojo, ...b.ojo }
-            // Parpadeo: en sus aleteos los ojos se abren de verdad un instante.
-            const abiertos =
-              estado.fase === "bucle" &&
-              estado.mostrada === estado.actual &&
-              Boolean(b.abiertos)
-            if (abiertos !== estado.abiertos) {
-              estado.abiertos = abiertos
-              dibujarOjos()
-            }
-          }
-
-          // El parpadeo y la caricia del motor, solo en Quieto: la raya.
-          const cerrado =
-            estado.mostrada === "quieto" &&
-            estado.fase === "bucle" &&
-            (+base.getAttribute("ry") || 29) < 11
-          if (cerrado !== estado.cerrado || estado.largo !== largo.valor) {
-            estado.cerrado = cerrado
-            dibujarOjos()
-          }
-
-          // Lo de fuera del cuerpo y las espirales.
-          if (!reducir) {
-            for (const g of ojos.querySelectorAll("[data-giro]"))
-              g.setAttribute(
-                "transform",
-                `rotate(${((t * 220) % 360).toFixed(1)} ${g.dataset.giro})`
-              )
-            if (estado.mostrada === "pensando") {
-              fuera
-                .querySelectorAll("circle")
-                .forEach((c, i) =>
-                  c.setAttribute(
-                    "opacity",
-                    (
-                      0.25 +
-                      0.75 * ((Math.sin(t * 4 - i * 1.1) + 1) / 2)
-                    ).toFixed(2)
-                  )
-                )
-            }
-            fuera.setAttribute(
-              "transform",
-              estado.mostrada === "dormido"
-                ? `translate(0 ${(-4 * ((t * 0.6) % 1)).toFixed(2)})`
-                : ""
-            )
-          }
-          const visible =
-            estado.fase === "bucle" ? 1 : Math.min(1, Math.max(0, abre))
-          fuera.setAttribute(
-            "opacity",
-            (estado.mostrada === "dormido" && !reducir
-              ? visible * (1 - ((t * 0.6) % 1) * 0.7)
-              : visible
-            ).toFixed(2)
-          )
-
-          // Las hojas, atadas a la cabeza: siguen al punto donde nace el tallo
-          // cuando el motor estira o aplasta la forma.
-          const ahoraPuntos = cara._parseHeadPoints(
-            forma.getAttribute("d") || ""
-          )
-          const p0 = cara._baseHeadPoints[nace],
-            p1 = ahoraPuntos[nace]
-          if (p0 && p1 && ahoraPuntos.length === cara._baseHeadPoints.length) {
-            const dx = (p1.x - p0.x) * 0.94,
-              dy = (p1.y - p0.y) * 0.94
-            hojas.setAttribute(
-              "transform",
-              `translate(${dx.toFixed(2)} ${dy.toFixed(2)})`
-            )
-          }
-
-          // La mirada del motor más lo que mueve la expresión.
-          const m = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(
-            ojoDelMotor.getAttribute("transform") || ""
-          )
-          const mx = (m ? ((+m[1] - 86) * 0.5) / K : 0) + ojo.dx
-          const my = (m ? ((+m[2] - 126) * 0.5) / K : 0) + ojo.dy
-          const sy = Math.max(0.08, abre) * ojo.sy
-          const sx = (1 + (1 - Math.min(1, abre)) * 0.12) * ojo.sx
-          ojos.setAttribute(
-            "transform",
-            `translate(${mx.toFixed(2)} ${my.toFixed(2)}) rotate(${ojo.giro.toFixed(2)} 103 114) translate(103 114) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(-103 -114)`
-          )
-
-          // El cuerpo va a su destino con un resorte que se pasa un poco.
-          const [k, amortigua] = resorte
-          for (const c of Object.keys(estado.velocidad)) {
-            if (reducir) {
-              estado.pose[c] = destino[c]
-              continue
-            }
-            estado.velocidad[c] =
-              (estado.velocidad[c] + (destino[c] - estado.pose[c]) * k) *
-              amortigua
-            estado.pose[c] += estado.velocidad[c]
-          }
-          const { tx, ty, giro, sx: px, sy: py } = estado.pose
-          pose.setAttribute(
-            "transform",
-            `${MAPA} translate(${tx.toFixed(2)} ${ty.toFixed(2)}) rotate(${giro.toFixed(2)} 100 120) translate(100 184) scale(${px.toFixed(4)} ${py.toFixed(4)}) translate(-100 -184) scale(${1 / K}) translate(${-A} ${-B})`
-          )
-          requestAnimationFrame(cuadro)
-        }
-        requestAnimationFrame(cuadro)
-        cara._frambu = estado
-      }
+      const grande = await crearFrambuVivo(document.getElementById("escena"), {
+        lado: 320,
+      })
+      await crearFrambuVivo(document.getElementById("logo"), {
+        lado: 40,
+        gestos: false,
+      })
 
       for (const b of document.querySelectorAll("#formaDeOjos button")) {
         b.onclick = () => {
-          forma.redondos = b.dataset.redondos === "true"
+          AJUSTE_DE_OJOS.redondos = b.dataset.redondos === "true"
           document
             .querySelectorAll("#formaDeOjos button")
             .forEach((o) => o.setAttribute("aria-pressed", String(o === b)))
-          control.disabled = forma.redondos
-          // Que se vuelva a dibujar: el largo cuenta como cambio.
-          largo.valor += 1e-9
+          control.disabled = AJUSTE_DE_OJOS.redondos
         }
       }
       const control = document.getElementById("largo")
       const valorLargo = document.getElementById("valorLargo")
       control.addEventListener("input", () => {
-        largo.valor = Number(control.value)
-        valorLargo.textContent = `${largo.valor.toFixed(2).replace(".", ",")} ×`
+        AJUSTE_DE_OJOS.largo = Number(control.value)
+        valorLargo.textContent = `${AJUSTE_DE_OJOS.largo.toFixed(2).replace(".", ",")} ×`
       })
 
-      await customElements.whenDefined("boop-face")
-      const frambu = document.getElementById("frambu")
-      const logo = document.getElementById("logo")
-      for (const cara of [frambu, logo]) {
-        await new Promise((r) => requestAnimationFrame(r))
-        vestirComoFrambu(cara)
-      }
-
       const acciones = document.getElementById("acciones")
-      for (const [clave, [nombre]] of Object.entries(EXPRESIONES)) {
+      for (const [clave, { nombre }] of Object.entries(EXPRESIONES_DE_FRAMBU)) {
         const b = document.createElement("button")
         b.textContent = nombre
         b.setAttribute("aria-pressed", String(clave === "quieto"))
         b.dataset.clave = clave
-        b.onclick = () => frambu._frambu.pedir(clave)
+        b.onclick = () => grande.pedir(clave)
         acciones.append(b)
       }
+      // La caída del sombrero de la entrada de la landing, para mirarla las veces que haga falta.
+      const soltar = document.createElement("button")
+      soltar.textContent = "Soltar el sombrero"
+      soltar.onclick = () => grande.soltarSombrero()
+      acciones.append(soltar)
+
       // El botón marcado sigue a la expresión, también cuando termina sola.
-      frambu._frambu.alCambiar = (clave) =>
+      grande.alCambiar((clave) =>
         acciones
           .querySelectorAll("button")
           .forEach((o) =>
             o.setAttribute("aria-pressed", String(o.dataset.clave === clave))
           )
+      )
     </script>
   </body>
 </html>
