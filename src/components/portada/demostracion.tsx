@@ -9,6 +9,7 @@ import {
   useRotacion,
 } from "@/components/portada/rotacion"
 import { CON_MOVIMIENTO, gsap } from "@/components/portada/gsap"
+import { useTextosPortada } from "@/components/portada/textos"
 
 const CADA = 3400
 
@@ -22,6 +23,7 @@ const CADA = 3400
  * Reemplaza al video mientras no esté renderizado (`VIDEO` en `datos.ts`).
  */
 export function Demostracion() {
+  const T = useTextosPortada()
   const raiz = useRef<HTMLElement>(null)
   const { actual, elegir, fijada } = useRotacion(raiz, PASOS.length, CADA)
   const anterior = useAnterior(actual)
@@ -72,25 +74,25 @@ export function Demostracion() {
         />
 
         <Celular className="shrink-0 shadow-[0_40px_80px_-40px_rgb(0_0_0/0.8)] ring-1 ring-[var(--papel)]/15">
-          {PASOS.map((paso, i) => (
+          {PASOS.map((pantalla, i) => (
             <div
-              key={paso.titulo}
+              key={pantalla}
               data-paso={i}
               aria-hidden={i !== actual}
               className={cn("absolute inset-0", capaDelFundido(i, actual, anterior))}
             >
-              <Pantalla clave={paso.pantalla} />
+              <Pantalla clave={pantalla} />
             </div>
           ))}
         </Celular>
 
         <div className="w-full max-w-[360px]">
           <p className="text-[13px] font-semibold tracking-[0.12em] text-[var(--accion-clara)] uppercase">
-            Así funciona
+            {T.demo.asi}
           </p>
           <ol className="mt-4 grid grid-cols-3 gap-2 md:grid-cols-1 md:gap-0">
-            {PASOS.map((paso, i) => (
-              <li key={paso.titulo}>
+            {T.demo.pasos.map((paso, i) => (
+              <li key={i}>
                 <button
                   type="button"
                   onClick={() => elegir(i)}
@@ -134,7 +136,7 @@ export function Demostracion() {
             ))}
           </ol>
           <p className="mt-4 text-[15px] leading-snug text-[var(--papel)]/80 md:hidden">
-            {PASOS[actual].detalle}
+            {T.demo.pasos[actual].detalle}
           </p>
         </div>
       </div>

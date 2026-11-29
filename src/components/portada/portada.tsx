@@ -3,6 +3,7 @@ import Lenis from "lenis"
 import "lenis/dist/lenis.css"
 
 import { Cabecera } from "@/components/portada/cabecera"
+import { useTextosPortada } from "@/components/portada/textos"
 import { VIDEO } from "@/components/portada/datos"
 import { Demostracion } from "@/components/portada/demostracion"
 import { Entrada } from "@/components/portada/entrada"
@@ -20,6 +21,12 @@ import { CON_MOVIMIENTO, gsap, ScrollTrigger } from "@/components/portada/gsap"
  * `DESIGN.md`, "La landing"; su estrategia, en `.impeccable/surfaces/landing.md`.
  */
 export function Portada({ alAbrirMenu }: { alAbrirMenu?: () => void } = {}) {
+  // El título de la pestaña, en el idioma elegido.
+  const { tituloPagina } = useTextosPortada()
+  useEffect(() => {
+    document.title = tituloPagina
+  }, [tituloPagina])
+
   useEffect(() => {
     if (!window.matchMedia(CON_MOVIMIENTO).matches) return
     const lenis = new Lenis({ lerp: 0.1, anchors: { offset: -72 } })

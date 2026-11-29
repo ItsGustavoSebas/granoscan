@@ -162,6 +162,12 @@
   .camara .marco { position: absolute; inset: 6%; border: 3px dashed rgb(255 255 255 / 0.85); border-radius: 10px; pointer-events: none; }
   label.preguntando { color: var(--texto); }
   label.preguntando input { border-color: var(--principal); box-shadow: 0 0 0 3px color-mix(in srgb, var(--principal) 22%, transparent); }
+  /* Mientras el asistente lo escribe: el borde en verde y el fondo en trigo, lo que acaba de cambiar. */
+  label.llenando input {
+    border-color: var(--accion); background: color-mix(in oklab, var(--resaltador) 55%, var(--hoja));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accion) 22%, transparent);
+    transition: background-color 0.3s ease-out;
+  }
   &.con-asistente main { padding-bottom: 190px; }
   .asistente {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
@@ -396,46 +402,6 @@
   }
 
 
-  /* ============ El select de la app (selector.tsx) ============ */
-  .selector { position: relative; min-width: 0; }
-  .selector-boton {
-    display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 0 14px;
-    border-radius: 14px; background: var(--hoja); border: 1.5px solid color-mix(in oklab, var(--tinta) 22%, transparent);
-    color: var(--tinta); font: inherit; font-size: 16px; font-weight: 600; text-align: left; cursor: pointer;
-    transition: border-color 0.18s ease-out;
-  }
-  .selector-boton:hover { border-color: color-mix(in oklab, var(--tinta) 45%, transparent); }
-  .selector.abierto .selector-boton { border-color: var(--accion); }
-  .selector-boton > svg:first-child, .selector-opcion > svg:first-child { flex: none; color: color-mix(in oklab, var(--tinta) 70%, transparent); }
-  .selector-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .selector-texto small { font-size: 13px; font-weight: 400; color: color-mix(in oklab, var(--tinta) 65%, transparent); }
-  .selector-flecha { flex: none; margin-left: auto; color: color-mix(in oklab, var(--tinta) 70%, transparent); transition: rotate 0.18s ease-out; }
-  .selector.abierto .selector-flecha { rotate: 180deg; }
-  .selector-lista {
-    position: absolute; z-index: 25; top: calc(100% + 6px); left: 0;
-    min-width: 100%; width: max-content; max-width: min(320px, calc(100vw - 24px)); max-height: 320px; overflow-y: auto;
-    margin: 0; padding: 6px; list-style: none; outline: none;
-    background: var(--hoja); border: 1px solid var(--regla); border-radius: 16px; box-shadow: var(--sombra-cuaderno);
-    animation: lista-entra 0.14s ease-out;
-  }
-  .selector-lista.arriba { top: auto; bottom: calc(100% + 6px); }
-  .selector-lista.derecha { left: auto; right: 0; }
-  .selector-opcion { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 12px; border-radius: 12px; cursor: pointer; font-weight: 600; }
-  .selector-opcion.marcada { background: color-mix(in oklab, var(--tinta) 6%, transparent); }
-  .selector-lista:focus-visible .selector-opcion.marcada { outline: 2px solid color-mix(in srgb, var(--accion) 45%, transparent); outline-offset: -2px; }
-  .selector-opcion[aria-selected="true"] { color: var(--accion); }
-  .selector-check { flex: none; color: var(--accion); }
-  .sigla {
-    flex: none; width: 38px; height: 28px; display: grid; place-items: center; border-radius: 8px;
-    background: color-mix(in oklab, var(--tinta) 7%, transparent); color: var(--tinta);
-    font-family: "Archivo", system-ui, sans-serif; font-size: 12px; font-weight: 800; letter-spacing: 0.04em;
-  }
-  .selector-opcion[aria-selected="true"] .sigla { background: var(--accion); color: var(--hoja); }
-  /* El de idioma, compacto en la barra: el ícono y la sigla. */
-  .idioma .selector-boton { width: auto; min-height: 44px; gap: 6px; padding: 0 10px 0 12px; border-radius: 9999px; font-size: 14px; }
-  .idioma .selector-flecha { margin-left: 0; }
-  .sigla-boton { font-family: "Archivo", system-ui, sans-serif; font-weight: 800; letter-spacing: 0.04em; }
-  .idioma .selector-lista { width: 268px; }
 
   /* ============ Inicio: las cifras en carrusel, en el celular ============ */
   .carrusel { position: relative; }
@@ -551,6 +517,59 @@
 @keyframes late {
   0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--accion) 40%, transparent); }
   50% { box-shadow: 0 0 0 10px color-mix(in oklab, var(--accion) 0%, transparent); }
+}
+
+/* ============ El select (selector.tsx): fuera de .gs, porque la landing también lo usa ============ */
+/* El de idioma no se encoge en la barra: si no, el botón queda aplastado. */
+.idioma { flex: none; }
+.selector { position: relative; min-width: 0; }
+.selector-boton {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 0 14px;
+  border-radius: 14px; background: var(--hoja); border: 1.5px solid color-mix(in oklab, var(--tinta) 22%, transparent);
+  color: var(--tinta); font: inherit; font-size: 16px; font-weight: 600; text-align: left; cursor: pointer;
+  transition: border-color 0.18s ease-out;
+}
+.selector-boton:hover { border-color: color-mix(in oklab, var(--tinta) 45%, transparent); }
+.selector.abierto .selector-boton { border-color: var(--accion); }
+.selector-boton > svg:first-child, .selector-opcion > svg:first-child { flex: none; color: color-mix(in oklab, var(--tinta) 70%, transparent); }
+.selector-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.selector-texto small { font-size: 13px; font-weight: 400; color: color-mix(in oklab, var(--tinta) 65%, transparent); }
+.selector-flecha { flex: none; margin-left: auto; color: color-mix(in oklab, var(--tinta) 70%, transparent); transition: rotate 0.18s ease-out; }
+.selector.abierto .selector-flecha { rotate: 180deg; }
+.selector-lista {
+  position: absolute; z-index: 25; top: calc(100% + 6px); left: 0;
+  min-width: 100%; width: max-content; max-width: min(320px, calc(100vw - 24px)); max-height: 320px; overflow-y: auto;
+  margin: 0; padding: 6px; list-style: none; outline: none;
+  background: var(--hoja); border: 1px solid var(--regla); border-radius: 16px; box-shadow: var(--sombra-cuaderno);
+  animation: lista-entra 0.14s ease-out;
+}
+.selector-lista.arriba { top: auto; bottom: calc(100% + 6px); }
+.selector-lista.derecha { left: auto; right: 0; }
+.selector-opcion { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 12px; border-radius: 12px; cursor: pointer; font-weight: 600; }
+.selector-opcion.marcada { background: color-mix(in oklab, var(--tinta) 6%, transparent); }
+.selector-lista:focus-visible .selector-opcion.marcada { outline: 2px solid color-mix(in srgb, var(--accion) 45%, transparent); outline-offset: -2px; }
+.selector-opcion[aria-selected="true"] { color: var(--accion); }
+.selector-check { flex: none; color: var(--accion); }
+.sigla {
+  flex: none; width: 38px; height: 28px; display: grid; place-items: center; border-radius: 8px;
+  background: color-mix(in oklab, var(--tinta) 7%, transparent); color: var(--tinta);
+  font-family: "Archivo", system-ui, sans-serif; font-size: 12px; font-weight: 800; letter-spacing: 0.04em;
+}
+.selector-opcion[aria-selected="true"] .sigla { background: var(--accion); color: var(--hoja); }
+/* El de idioma, compacto en la barra: el ícono y la sigla. */
+.idioma .selector-boton { width: auto; min-height: 44px; gap: 6px; padding: 0 10px 0 12px; border-radius: 9999px; font-size: 14px; }
+.idioma .selector-flecha { margin-left: 0; }
+.sigla-boton { font-family: "Archivo", system-ui, sans-serif; font-weight: 800; letter-spacing: 0.04em; }
+.idioma .selector-lista { width: 268px; }
+/* En el celular, la lista de idiomas va de lado a lado bajo la barra: anclada al botón, se salía
+   de la pantalla. (La barra tiene desenfoque, así que «fixed» queda relativo a ella: arriba, a lo ancho.) */
+@media (max-width: 520px) {
+  .idioma .selector-lista { position: fixed; top: 68px; left: 12px; right: 12px; width: auto; min-width: 0; max-width: none; }
+}
+/* En la barra de la landing, en el celular angosto, el idioma es solo el ícono: si no, no entra. */
+@media (max-width: 420px) {
+  .idioma.compacto .sigla-boton, .idioma.compacto .selector-flecha { display: none; }
+  .idioma.compacto .selector-boton { padding: 0 11px; }
 }
 
 /* ============ El botón y el menú lateral ============ */

@@ -7,6 +7,7 @@ import { FrambuVivo } from "@/components/marca/frambu-vivo"
 import { ENLACE_PROBAR } from "@/components/portada/datos"
 import estilos from "@/components/portada/portada.module.css"
 import { CON_MOVIMIENTO, gsap, useGSAP } from "@/components/portada/gsap"
+import { useTextosPortada } from "@/components/portada/textos"
 
 /**
  * La entrada: un titular corto con la mascota adentro de la frase y el botón.
@@ -17,6 +18,7 @@ import { CON_MOVIMIENTO, gsap, useGSAP } from "@/components/portada/gsap"
  */
 export function Entrada() {
   const raiz = React.useRef<HTMLElement>(null)
+  const T = useTextosPortada()
   const frambu = React.useRef<Motor | null>(null)
   // La entrada espera al motor para soltar el sombrero aparte.
   const alLlegarElMotor = React.useRef<(() => void) | null>(null)
@@ -99,14 +101,20 @@ export function Entrada() {
       id="entrada"
       className="relative mx-auto max-w-[1280px] px-6 pt-28 pb-10 text-center md:pt-32 md:pb-12"
     >
+      {/* Quechua, aymara y guaraní: borradores sin revisar, y se dice. */}
+      {T.borrador ? (
+        <p className="mx-auto mb-5 w-fit max-w-full rounded-full bg-[var(--resaltador)] px-4 py-1.5 text-[13.5px] text-[var(--tinta)]">
+          {T.borrador}
+        </p>
+      ) : null}
       <h1
         className={cn(
           estilos.titular,
           "mx-auto max-w-[15ch] text-[clamp(2.6rem,7vw,5.6rem)]",
         )}
       >
-        Tu{" "}
-        {/* Frambu va en la frase, del alto de una letra y un poco más. El
+        {T.entrada.antes ? <>{T.entrada.antes} </> : null}
+        {/* Soyi va en la frase, del alto de una letra y un poco más. El
             motor necesita un tamaño fijo: se escala con el titular. */}
         <span
           id="frambu-entrada"
@@ -126,15 +134,14 @@ export function Entrada() {
             />
           </span>
         </span>{" "}
-        recepción de soya, medida{" "}
-        <span className="whitespace-nowrap text-[var(--accion)]">
-          con una foto.
+        {T.entrada.despues}{" "}
+        {/* La frase clave no se corta, salvo que sea larga (en quechua no entra en el celular). */}
+        <span className={cn("text-[var(--accion)]", T.entrada.clave.length <= 16 && "whitespace-nowrap")}>
+          {T.entrada.clave}
         </span>
       </h1>
       <p className="mx-auto mt-5 max-w-[40ch] text-[17px] leading-relaxed text-[var(--tinta)]/70 md:mt-7 md:text-[18px]">
-        El recibidor fotografía la muestra y GranoScan cuenta el grano sano,
-        quebrado, dañado, verde y la impureza. Con el descuento, la boleta y su
-        respaldo.
+        {T.entrada.bajada}
       </p>
       <div className="mt-7 flex flex-wrap items-center justify-center gap-x-7 gap-y-1 md:mt-9">
         <a
@@ -143,11 +150,11 @@ export function Entrada() {
           onPointerEnter={() => frambu.current?.pedir("feliz")}
           onFocus={() => frambu.current?.pedir("feliz")}
         >
-          Pedir una demo
+          {T.pedirDemo}
           <ArrowUpRight aria-hidden="true" className="size-4" />
         </a>
         <a href="#como-funciona" className={estilos.enlace}>
-          Ver cómo funciona
+          {T.entrada.verComo}
         </a>
       </div>
     </section>

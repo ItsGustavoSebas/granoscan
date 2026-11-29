@@ -9,6 +9,7 @@ import {
   type ClaseDeGrano,
   type ClaveDePantalla,
 } from "@/components/portada/datos"
+import { useTextosPortada } from "@/components/portada/textos"
 
 /**
  * Las pantallas de GranoScan que muestran los celulares de la landing,
@@ -201,9 +202,10 @@ function Barra({ titulo, volver = false }: { titulo: string; volver?: boolean })
 
 /** Las barras por clase: la serie en tinta, el defecto que importa en la señal. */
 export function BarrasPorClase({ className }: { className?: string }) {
+  const T = useTextosPortada()
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      {CLASES.map(({ clave, nombre }) => {
+      {CLASES.map((clave) => {
         const valor = MUESTRA.porcentajes[clave]
         return (
           <div key={clave} className="grid grid-cols-[4.6rem_1fr_2.6rem] items-center gap-2 text-[10.5px]">
@@ -215,7 +217,7 @@ export function BarrasPorClase({ className }: { className?: string }) {
                   background: RELLENO[clave],
                 }}
               />
-              {nombre}
+              {T.clases[clave]}
             </span>
             <span className="h-1.5 overflow-hidden rounded-full bg-[var(--regla)]">
               <span
@@ -234,11 +236,12 @@ export function BarrasPorClase({ className }: { className?: string }) {
 /* ---- Las seis pantallas ------------------------------------------------- */
 
 function Captura() {
+  const P = useTextosPortada().pantallas
   return (
     <div className="flex h-full flex-col bg-[#121215] text-white">
       <div className="flex h-12 shrink-0 items-end justify-between px-3 pb-1.5 text-[11px]">
         <span className="font-semibold">{MUESTRA.placa}</span>
-        <span className="opacity-70">Foto 1 de 3</span>
+        <span className="opacity-70">{P.fotoDe}</span>
       </div>
       <div className="relative mx-3 mt-1">
         <Bandeja className="rounded-[10px]" />
@@ -253,7 +256,7 @@ function Captura() {
         ))}
       </div>
       <p className="mt-3 text-center text-[11px] opacity-75">
-        Centra la bandeja en el marco
+        {P.centra}
       </p>
       <div className="mt-auto mb-5 flex items-center justify-around">
         <ImageIcon className="size-5 opacity-60" />
@@ -267,9 +270,10 @@ function Captura() {
 }
 
 function Clasificacion() {
+  const P = useTextosPortada().pantallas
   return (
     <div className="flex h-full flex-col">
-      <Barra titulo="Resultado" volver />
+      <Barra titulo={P.resultado} volver />
       <div className="mx-auto w-[84%] lg:w-[calc(100%-1.5rem)]">
         <Bandeja marcar className="rounded-[10px]" />
       </div>
@@ -277,7 +281,7 @@ function Clasificacion() {
         <span className="font-titular text-[22px] font-extrabold tracking-[-0.04em] tabular">
           {formato(MUESTRA.porcentajes.sano)} %
         </span>
-        <span className="text-[10.5px] opacity-70">sano · {MUESTRA.granos} granos</span>
+        <span className="text-[10.5px] opacity-70">{P.sano} · {MUESTRA.granos} {P.granos}</span>
       </div>
       <BarrasPorClase className="mx-3 mt-2" />
     </div>
@@ -285,20 +289,21 @@ function Clasificacion() {
 }
 
 function Descuento() {
+  const P = useTextosPortada().pantallas
   const filas = [
-    ["Grano sano", `${formato(MUESTRA.porcentajes.sano)} %`],
-    ["Humedad (medida aparte)", `${formato(MUESTRA.humedad)} %`],
-    ["Toneladas netas", `${formato(MUESTRA.netas)} t`],
+    [P.granoSano, `${formato(MUESTRA.porcentajes.sano)} %`],
+    [P.humedad, `${formato(MUESTRA.humedad)} %`],
+    [P.netas, `${formato(MUESTRA.netas)} t`],
   ]
   return (
     <div className="flex h-full flex-col">
-      <Barra titulo="Resumen" volver />
+      <Barra titulo={P.resumen} volver />
       <div className="mx-3 rounded-[16px] border border-[var(--regla)] bg-[var(--hoja)] p-3 shadow-[var(--sombra-cuaderno)]">
-        <span className="text-[10.5px] opacity-70">Descuento de la carga</span>
+        <span className="text-[10.5px] opacity-70">{P.descuentoCarga}</span>
         <p className="font-titular text-[34px] leading-none font-extrabold tracking-[-0.04em] tabular">
           {formato(MUESTRA.descuento)} %
         </p>
-        <p className="mt-1 text-[10.5px] opacity-70">Según la tabla de tu acopio</p>
+        <p className="mt-1 text-[10.5px] opacity-70">{P.segunTabla}</p>
       </div>
       <div className="mx-3 mt-3 rounded-[16px] border border-[var(--regla)] bg-[var(--hoja)] px-3">
         {filas.map(([rotulo, valor]) => (
@@ -312,27 +317,28 @@ function Descuento() {
         ))}
       </div>
       <div className="mx-3 mt-auto mb-5 flex min-h-10 items-center justify-center rounded-full bg-[var(--accion)] text-[12px] font-semibold text-[var(--hoja)]">
-        Emitir boleta
+        {P.emitir}
       </div>
     </div>
   )
 }
 
 function Boleta() {
+  const P = useTextosPortada().pantallas
   return (
     <div className="flex h-full flex-col">
-      <Barra titulo="Boleta" volver />
+      <Barra titulo={P.boleta} volver />
       <div className="relative mx-3 rounded-[16px] border border-[var(--regla)] bg-[var(--hoja)] shadow-[var(--sombra-cuaderno)]">
         <div className="p-3">
           <p className="text-[10px] opacity-70">
-            {MUESTRA.fecha} · {MUESTRA.hora} · {MUESTRA.recibidor}
+            {P.fecha} · {MUESTRA.hora} · {P.recibidor}
           </p>
           <p className="font-titular text-[15px] font-extrabold tracking-[-0.02em]">
             {MUESTRA.placa}
           </p>
-          <p className="text-[10.5px] opacity-70">{MUESTRA.productor}</p>
+          <p className="text-[10.5px] opacity-70">{P.productor}</p>
           <span className="pieza-sello absolute top-3 right-3 border-[var(--accion)] text-[10px] text-[var(--accion)]">
-            Aceptada
+            {P.aceptada}
           </span>
         </div>
         <div className="border-t border-dashed border-[var(--tinta)]/25 p-3">
@@ -340,22 +346,22 @@ function Boleta() {
             <CodigoQR className="size-[84px] shrink-0" />
             <div className="text-[10.5px] leading-snug">
               <p>
-                Sano <b className="tabular">{formato(MUESTRA.porcentajes.sano)} %</b>
+                {P.sanoMayus} <b className="tabular">{formato(MUESTRA.porcentajes.sano)} %</b>
               </p>
               <p>
-                Descuento <b className="tabular">{formato(MUESTRA.descuento)} %</b>
+                {P.descuento} <b className="tabular">{formato(MUESTRA.descuento)} %</b>
               </p>
-              <p className="mt-1 opacity-70">Escanea para ver la foto</p>
+              <p className="mt-1 opacity-70">{P.escanea}</p>
             </div>
           </div>
         </div>
       </div>
       <div className="mx-3 mt-3 grid grid-cols-2 gap-2 text-[11px] font-semibold">
         <span className="flex min-h-10 items-center justify-center rounded-full border-[1.5px] border-[var(--tinta)]">
-          Compartir
+          {P.compartir}
         </span>
         <span className="flex min-h-10 items-center justify-center rounded-full bg-[var(--accion)] text-[var(--hoja)]">
-          Nueva recepción
+          {P.nueva}
         </span>
       </div>
     </div>
@@ -363,21 +369,22 @@ function Boleta() {
 }
 
 function Panel() {
+  const P = useTextosPortada().pantallas
   return (
     <div className="flex h-full flex-col">
-      <Barra titulo="Hoy" />
+      <Barra titulo={P.hoy} />
       <div className="mx-3 grid grid-cols-2 gap-2">
         <div className="rounded-[14px] border border-[var(--regla)] bg-[var(--hoja)] p-2.5 shadow-[var(--sombra-cuaderno)]">
           <p className="font-titular text-[24px] leading-none font-extrabold tabular">
             {RECEPCIONES.length}
           </p>
-          <p className="text-[10px] opacity-70">recepciones</p>
+          <p className="text-[10px] opacity-70">{P.recepciones}</p>
         </div>
         <div className="rounded-[14px] border border-[var(--regla)] bg-[var(--hoja)] p-2.5 shadow-[var(--sombra-cuaderno)]">
           <p className="font-titular text-[24px] leading-none font-extrabold text-[var(--senal)] tabular">
             1
           </p>
-          <p className="text-[10px] opacity-70">observada</p>
+          <p className="text-[10px] opacity-70">{P.observada}</p>
         </div>
       </div>
       <div className="mx-3 mt-3 overflow-hidden rounded-[16px] border border-[var(--regla)] bg-[var(--hoja)]">
@@ -402,25 +409,26 @@ function Panel() {
         ))}
       </div>
       <p className="mx-3 mt-2 text-[11px] font-semibold text-[var(--senal)]">
-        Revisar la de las 10:12
+        {P.revisar}
       </p>
     </div>
   )
 }
 
 function Respaldo() {
+  const P = useTextosPortada().pantallas
   return (
     <div className="flex h-full flex-col">
       <Barra titulo={MUESTRA.placa} volver />
       <div className="mx-auto w-[70%] rounded-[12px] border border-[var(--regla)] bg-[var(--hoja)] p-1.5 pb-2 lg:w-[82%] shadow-[var(--sombra-cuaderno)]">
         <Bandeja marcar />
-        <p className="mt-1 text-center text-[10px] opacity-70">Foto de la muestra</p>
+        <p className="mt-1 text-center text-[10px] opacity-70">{P.fotoMuestra}</p>
       </div>
       <div className="mx-3 mt-3 rounded-[16px] border border-[var(--regla)] bg-[var(--hoja)] px-3">
         {[
-          ["Fecha y hora", `${MUESTRA.fecha} · ${MUESTRA.hora}`],
-          ["Recibió", MUESTRA.recibidor],
-          ["Granos contados", String(MUESTRA.granos)],
+          [P.fechaHora, `${P.fecha} · ${MUESTRA.hora}`],
+          [P.recibio, P.recibidor],
+          [P.granosContados, String(MUESTRA.granos)],
         ].map(([rotulo, valor]) => (
           <div
             key={rotulo}
@@ -432,8 +440,8 @@ function Respaldo() {
         ))}
       </div>
       <p className="mx-3 mt-2 flex items-center gap-1 text-[10px] opacity-70">
-        <MapPin className="size-3" /> Punto de recepción 1
-        <QrCode className="ml-auto size-3" /> Boleta verificada
+        <MapPin className="size-3" /> {P.punto}
+        <QrCode className="ml-auto size-3" /> {P.verificada}
       </p>
     </div>
   )

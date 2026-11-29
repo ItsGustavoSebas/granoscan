@@ -18,6 +18,7 @@ import {
 
 import { cn } from "@/lib/utils"
 import { INCLUYE } from "@/components/portada/datos"
+import { useTextosPortada } from "@/components/portada/textos"
 import { Celular, Pantalla } from "@/components/portada/pantallas"
 import estilos from "@/components/portada/portada.module.css"
 import {
@@ -37,49 +38,42 @@ const CADA = 3600
 /**
  * Lo que antes se hacía a mano en la recepción, cada una con su ícono en un
  * cuadrado de hoja, y la pestaña de GranoScan que la reemplaza
- * (`pestana`, el índice en `INCLUYE`). El nombre es la tarea: así la pareja
- * se entiende sola.
+ * (`pestana`, el índice en `INCLUYE`). El nombre, la tarea de antes, sale de
+ * `textos.ts` (`incluye.cosas[i].antes`): así la pareja se entiende sola.
  */
 const APPS: {
   icono: LucideIcon
-  nombre: string
   pestana: number
   avisos?: number
   className: string
 }[] = [
   {
     icono: Eye,
-    nombre: INCLUYE[0].antes,
     pestana: 0,
     className: "top-[4%] left-[11%]",
   },
   {
     icono: Wheat,
-    nombre: INCLUYE[1].antes,
     pestana: 1,
     className: "top-[40%] left-[2%]",
   },
   {
     icono: Calculator,
-    nombre: INCLUYE[2].antes,
     pestana: 2,
     className: "bottom-[6%] left-[11%]",
   },
   {
     icono: NotebookPen,
-    nombre: INCLUYE[3].antes,
     pestana: 3,
     className: "top-[4%] right-[11%]",
   },
   {
     icono: Sheet,
-    nombre: INCLUYE[4].antes,
     pestana: 4,
     className: "top-[40%] right-[2%]",
   },
   {
     icono: MessagesSquare,
-    nombre: INCLUYE[5].antes,
     pestana: 5,
     avisos: 3,
     className: "bottom-[6%] right-[11%]",
@@ -110,6 +104,7 @@ function AppChiquita({ pestana }: { pestana: number }) {
 }
 
 export function Incluye() {
+  const T = useTextosPortada()
   const raiz = useRef<HTMLElement>(null)
   const [adentro, setAdentro] = useState(false)
   // Rota recién cuando se ven las pestañas que explican cada pantalla.
@@ -242,7 +237,7 @@ export function Incluye() {
     { scope: raiz }
   )
 
-  const cosa = INCLUYE[actual]
+  const cosa = T.incluye.cosas[actual]
 
   return (
     <section
@@ -257,28 +252,28 @@ export function Incluye() {
             "js-sube text-[clamp(2.1rem,3.6vw,3.3rem)]"
           )}
         >
-          Lo que hoy se hace a ojo,{" "}
-          <span className="whitespace-nowrap text-[var(--accion)]">
-            queda con foto.
-          </span>
+          {T.incluye.titulo}{" "}
+          <span className="text-[var(--accion)]">{T.incluye.clave}</span>
         </h2>
         {/* En la PC las nombran sus íconos alrededor del celular. */}
         <p className="js-sube mt-4 text-[16px] text-[var(--tinta)]/70 lg:hidden">
-          Mirar la muestra, contar granos, sacar el descuento, llenar la boleta, pasar todo a la planilla y discutir en la fila.
+          {T.incluye.resumen}
         </p>
       </div>
 
       <div className="js-escenario-incluye relative mx-auto mt-12 flex max-w-[760px] flex-col items-center">
         {APPS.map(
-          ({ icono: Icono, nombre, pestana, avisos, className }) => (
+          ({ icono: Icono, pestana, avisos, className }) => {
+            const nombre = T.incluye.cosas[pestana].antes
+            return (
             <div
-              key={nombre}
+              key={pestana}
               className={cn("js-app absolute z-20 hidden lg:block", className)}
             >
               <button
                 type="button"
                 onClick={() => elegir(pestana)}
-                aria-label={`${nombre}: así lo hace GranoScan (${INCLUYE[pestana].titulo})`}
+                aria-label={`${nombre}: ${T.incluye.asiLoHace} (${T.incluye.cosas[pestana].titulo})`}
                 aria-pressed={actual === pestana}
                 className={cn(
                   "group flex flex-col items-center gap-2 rounded-[24px] p-1 transition-[opacity,filter,scale] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]",
@@ -318,7 +313,8 @@ export function Incluye() {
                 </span>
               </button>
             </div>
-          )
+            )
+          }
         )}
 
         {/* El celular, con la pantalla de cada función. */}
@@ -328,15 +324,15 @@ export function Incluye() {
           onTouchEnd={alSoltar}
         >
           <Celular>
-            {INCLUYE.map((c, i) => (
+            {INCLUYE.map((pantalla, i) => (
               <div
-                key={c.titulo}
+                key={pantalla}
                 role={i === actual ? "img" : undefined}
-                aria-label={i === actual ? `${c.titulo}: así se ve en GranoScan` : undefined}
+                aria-label={i === actual ? `${T.incluye.cosas[i].titulo}: ${T.incluye.asiSeVe}` : undefined}
                 aria-hidden={i !== actual}
                 className={cn("absolute inset-0", capaDelFundido(i, actual, anterior))}
               >
-                <Pantalla clave={c.pantalla} />
+                <Pantalla clave={pantalla} />
               </div>
             ))}
           </Celular>
@@ -351,13 +347,13 @@ export function Incluye() {
           <div
             ref={lista}
             role="tablist"
-            aria-label="Qué incluye"
+            aria-label={T.incluye.etiqueta}
             onKeyDown={alTeclear}
             className="-mx-4 flex snap-x [scrollbar-width:none] gap-1 overflow-x-auto [mask-image:linear-gradient(to_right,#000_calc(100%-40px),transparent)] px-4 md:mx-0 md:grid md:grid-cols-6 md:overflow-visible md:[mask-image:none] md:px-0"
           >
-            {INCLUYE.map((c, i) => (
+            {T.incluye.cosas.map((c, i) => (
               <button
-                key={c.titulo}
+                key={i}
                 id={`pestana-${i}`}
                 type="button"
                 role="tab"

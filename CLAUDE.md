@@ -93,8 +93,11 @@ Vite, React 19, TypeScript y Tailwind v4 (`PRD.md` §9). Alias `@/` → `src/`.
 - Rutas (`src/main.tsx`): la landing es la portada; la app vive en `#/app` (recepción), `#/historial`, `#/panel`, `#/descuentos` y `#/b/<código>` (boleta pública). Sus pantallas están en `src/*.tsx`, el análisis en `src/vision/` y sus estilos en `src/estilos.css`, todos dentro de `.gs` y con los tokens de `globals.css`.
 - `src/styles/globals.css`: los tokens y las fuentes. `src/components/portada/`: la
   landing. `src/components/marca/`: Frambu y el logo.
-- Los textos de la landing están en `src/components/portada/datos.ts`. Faltan el contacto
-  del cierre (`CONTACTO`) y el video renderizado (`VIDEO`).
+- Los textos de la landing están en `src/components/portada/textos.ts`, uno por idioma
+  (español, portugués, inglés y alemán; quechua, aymara y guaraní como borrador), y cambian
+  con el mismo selector de idioma que la app. Al agregar o cambiar un texto, se cambia en los
+  siete. En `datos.ts` queda lo que no es texto; faltan el contacto del cierre (`CONTACTO`)
+  y el video renderizado (`VIDEO`). El asistente de voz sigue solo en español.
 - Las capturas de Playwright van a `.playwright-mcp/`, que está ignorada.
 - Playwright está en `.mcp.json`: Claude Code lo ofrece al abrir el proyecto (hay que
   aprobarlo una vez) y deja ahí sus capturas.
